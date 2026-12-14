@@ -19,5 +19,11 @@
   "polish.module.info.durability_warning": "Low durability warning",
   "polish.module.anim.chat_slide": "Sliding chat",
   "polish.module.anim.hotbar_slide": "Gliding hotbar selection",
-  "polish.durability.low": "%s has %s uses left"
+  "polish.module.fixes.trim_one_line": "Armor trims on one line",
+  "polish.module.info.charge_indicator": "Charge and cooldown indicator",
+  "polish.module.anim.screen_open": "Screens ease in",
+  "polish.module.anim.slot_pop": "Items pop into slots",
+  "polish.module.comfort.chat_history": "Longer chat history",
+  "polish.durability.low": "%s has %s uses left",
+  "polish.chat_history.left": "Left the world"
 }

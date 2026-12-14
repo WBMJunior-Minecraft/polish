@@ -8,6 +8,7 @@
   "client": [
     "shared.MinecraftMixin",
     "fixes.item_gaps.ItemModelGeneratorMixin",
+    "fixes.trim_one_line.ArmorTrimMixin",
     "fixes.tooltip_fit.ClientTextTooltipAccessor",
     "fixes.tooltip_fit.GuiGraphicsExtractorMixin",
     "info.despawn_blink.ItemEntityRenderStateMixin",
@@ -15,8 +16,14 @@
     "info.sleep_blockers.HudMixin",
     "info.sleep_blockers.MinecraftMixin",
     "info.durability_warning.HudMixin",
+    "info.charge_indicator.HudMixin",
     "anim.chat_slide.ChatComponentMixin",
-    "anim.hotbar_slide.HudMixin"
+    "anim.hotbar_slide.HudMixin",
+    "anim.screen_open.ScreenMixin",
+    "anim.slot_pop.SlotWidgetMixin",
+    "comfort.chat_history.ChatComponentAccessor",
+    "comfort.chat_history.ChatComponentMixin",
+    "comfort.chat_history.HudMixin"
   ],
   "server": [],
   "injectors": {

@@ -6,11 +6,17 @@ import io.github.wbmjunior.polish.client.PolishSettingsScreen;
 import io.github.wbmjunior.polish.core.config.PolishConfig;
 import io.github.wbmjunior.polish.core.module.ModuleState;
 import io.github.wbmjunior.polish.core.module.Modules;
+import io.github.wbmjunior.polish.feature.ChargeIndicator;
+import io.github.wbmjunior.polish.feature.ChatHistory;
 import io.github.wbmjunior.polish.feature.ChatSlide;
 import io.github.wbmjunior.polish.feature.DespawnBlinker;
 import io.github.wbmjunior.polish.feature.DurabilityWarning;
 import io.github.wbmjunior.polish.feature.HotbarSlide;
 import io.github.wbmjunior.polish.feature.ItemGaps;
+import io.github.wbmjunior.polish.feature.ScreenOpen;
+import io.github.wbmjunior.polish.feature.SlotPop;
+import io.github.wbmjunior.polish.feature.TrimOneLine;
+import io.github.wbmjunior.polish.mixin.comfort.chat_history.ChatComponentAccessor;
 import io.github.wbmjunior.polish.feature.SleepBlockers;
 import io.github.wbmjunior.polish.feature.TooltipFitter;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -20,6 +26,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.item.equipment.trim.TrimMaterials;
+import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -56,7 +71,12 @@ public class PolishClientTests implements FabricClientGameTest {
             new Named("sleepBlockersGlow", PolishClientTests::sleepBlockers, true),
             new Named("durabilityWarnsOnce", PolishClientTests::durability, true),
             new Named("chatSlides", PolishClientTests::chatSlide, true),
-            new Named("hotbarGlides", PolishClientTests::hotbarSlide, true)
+            new Named("hotbarGlides", PolishClientTests::hotbarSlide, true),
+            new Named("trimOnOneLine", PolishClientTests::trimOneLine, true),
+            new Named("chargeIndicatorFills", PolishClientTests::chargeIndicator, true),
+            new Named("screensEaseIn", PolishClientTests::screenOpen, true),
+            new Named("itemsPopIntoSlots", PolishClientTests::slotPop, true),
+            new Named("chatKeptOnLeaving", PolishClientTests::chatHistory, true)
     );
 
     @Override
@@ -304,6 +324,123 @@ public class PolishClientTests implements FabricClientGameTest {
         context.waitTicks(20);
         float end = context.computeOnClient(c -> HotbarSlide.shownSlot());
         check(end == 8f, "box at slot " + end + " after a second");
+    }
+
+    static void trimOneLine(ClientGameTestContext context, TestSingleplayerContext world) {
+        List<Component>[] lines = context.computeOnClient(c -> {
+            var patterns = c.level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN);
+            var materials = c.level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL);
+            ItemStack chest = new ItemStack(Items.DIAMOND_CHESTPLATE);
+            chest.set(DataComponents.TRIM, new ArmorTrim(materials.getOrThrow(TrimMaterials.GOLD), patterns.getOrThrow(TrimPatterns.COAST)));
+            Item.TooltipContext ctx = Item.TooltipContext.of(c.level);
+            List<Component> on = chest.getTooltipLines(ctx, c.player, TooltipFlag.NORMAL);
+            Polish.apply(Polish.config().withState(Modules.byId(TrimOneLine.ID).orElseThrow(), ModuleState.OFF));
+            List<Component> off = chest.getTooltipLines(ctx, c.player, TooltipFlag.NORMAL);
+            Polish.apply(Polish.config().withDefaults());
+            @SuppressWarnings("unchecked") List<Component>[] both = new List[] {on, off};
+            return both;
+        });
+        LOG.info("Trim tooltip: {} lines with Polish, {} without", lines[0].size(), lines[1].size());
+        check(lines[1].size() - lines[0].size() == 2, "expected two lines saved, on=" + text(lines[0]) + " off=" + text(lines[1]));
+        String joined = text(lines[0]);
+        check(joined.contains("Coast Armor Trim (Gold Material)"), "one-line trim not found in " + joined);
+        int w = context.computeOnClient(c -> c.getWindow().getGuiScaledWidth());
+        int h = context.computeOnClient(c -> c.getWindow().getGuiScaledHeight());
+        context.setScreen(() -> new TooltipScreen(lines[0], w / 2 - 60, h / 2));
+        context.waitTicks(3);
+        context.takeScreenshot("polish-trim-one-line");
+        context.setScreen(() -> new TooltipScreen(lines[1], w / 2 - 60, h / 2));
+        context.waitTicks(3);
+        context.takeScreenshot("polish-trim-vanilla");
+        context.setScreen(() -> null);
+        context.waitTicks(2);
+    }
+
+    private static String text(List<Component> lines) {
+        return String.join(" | ", lines.stream().map(Component::getString).toList());
+    }
+
+    static void chargeIndicator(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("tp @p 0.5 200 0.5 0 0");
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("item replace entity @p hotbar.0 with minecraft:bow");
+        world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:ender_pearl 4");
+        world.getServer().runCommand("item replace entity @p hotbar.8 with minecraft:arrow 16");
+        context.runOnClient(c -> c.player.getInventory().setSelectedSlot(0));
+        context.waitTicks(5);
+        context.getInput().holdKey(o -> o.keyUse);
+        context.waitTicks(8);
+        float drawing = context.computeOnClient(c -> ChargeIndicator.shown(c.player, 1F));
+        context.takeScreenshot("polish-charge-bow");
+        context.waitTicks(20);
+        float drawn = context.computeOnClient(c -> ChargeIndicator.shown(c.player, 1F));
+        context.getInput().releaseKey(o -> o.keyUse);
+        context.waitTicks(5);
+        check(drawing > 0.1F && drawing < 0.9F, "bow half drawn showed " + drawing);
+        check(drawn > 0.99F && drawn < 1F, "bow fully drawn showed " + drawn);
+        float idle = context.computeOnClient(c -> ChargeIndicator.shown(c.player, 1F));
+        check(idle == 1F, "after letting go the indicator showed " + idle);
+        context.runOnClient(c -> {
+            c.player.getInventory().setSelectedSlot(1);
+            c.player.getCooldowns().addCooldown(c.player.getInventory().getItem(1), 40);
+        });
+        context.waitTicks(10);
+        float cooling = context.computeOnClient(c -> ChargeIndicator.shown(c.player, 1F));
+        context.takeScreenshot("polish-charge-cooldown");
+        check(cooling > 0.1F && cooling < 0.5F, "ender pearl a quarter through its cooldown showed " + cooling);
+        world.getServer().runCommand("clear @p");
+        context.runOnClient(c -> c.player.getInventory().setSelectedSlot(0));
+        context.waitTicks(2);
+    }
+
+    static void screenOpen(ClientGameTestContext context, TestSingleplayerContext world) {
+        context.runOnClient(c -> c.gui.setScreen(new InventoryScreen(c.player)));
+        context.waitTicks(1);
+        float first = context.computeOnClient(c -> ScreenOpen.lastProgress());
+        context.takeScreenshot("polish-screen-open-start");
+        context.waitTicks(10);
+        float later = context.computeOnClient(c -> ScreenOpen.lastProgress());
+        context.takeScreenshot("polish-screen-open-done");
+        context.setScreen(() -> null);
+        context.waitTicks(2);
+        check(first < 1F, "the inventory was already in place on its first frames: " + first);
+        check(later == 1F, "the inventory was still easing in half a second later: " + later);
+    }
+
+    static void slotPop(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("clear @p");
+        context.runOnClient(c -> c.gui.setScreen(new InventoryScreen(c.player)));
+        context.waitTicks(20);
+        int before = context.computeOnClient(c -> SlotPop.popsSoFar());
+        world.getServer().runCommand("give @p minecraft:diamond 5");
+        context.waitTicks(2);
+        context.takeScreenshot("polish-slot-pop");
+        int after = context.computeOnClient(c -> SlotPop.popsSoFar());
+        world.getServer().runCommand("give @p minecraft:diamond 3");
+        context.waitTicks(3);
+        int more = context.computeOnClient(c -> SlotPop.popsSoFar());
+        context.setScreen(() -> null);
+        context.waitTicks(2);
+        world.getServer().runCommand("clear @p");
+        check(after > before, "no pop when diamonds arrived in an empty slot");
+        check(more > after, "no pop when more diamonds joined the stack");
+    }
+
+    static void chatHistory(ClientGameTestContext context, TestSingleplayerContext world) {
+        int kept = context.computeOnClient(c -> {
+            for (int i = 0; i < 150; i++) c.gui.hud.getChat().addClientSystemMessage(Component.literal("History line " + i));
+            return ((ChatComponentAccessor) c.gui.hud.getChat()).polish$allMessages().size();
+        });
+        check(kept >= 150, "chat kept " + kept + " messages, vanilla keeps 100");
+        List<GuiMessage> left = context.computeOnClient(c -> {
+            c.gui.hud.onDisconnected();
+            c.gui.hud.onDisconnected();
+            return List.copyOf(((ChatComponentAccessor) c.gui.hud.getChat()).polish$allMessages());
+        });
+        check(left.size() == kept + 1, "after leaving the chat had " + left.size() + " messages, expected " + (kept + 1));
+        check(left.getFirst().content().getString().equals("Left the world"), "newest line was " + left.getFirst().content().getString());
+        check(!left.get(1).content().getString().equals("Left the world"), "the marker was added twice");
+        check(ChatHistory.KEPT == 1000, "limit changed");
     }
 
     /** [sky only in on, sky only in off]: pixels where the sky shows in one picture but item in the other. */

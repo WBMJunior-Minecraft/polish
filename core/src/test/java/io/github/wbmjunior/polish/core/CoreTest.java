@@ -6,9 +6,12 @@ import io.github.wbmjunior.polish.core.module.MixinGate;
 import io.github.wbmjunior.polish.core.module.ModuleState;
 import io.github.wbmjunior.polish.core.module.Modules;
 import io.github.wbmjunior.polish.core.module.Resolver;
+import io.github.wbmjunior.polish.core.util.ChargeMeter;
 import io.github.wbmjunior.polish.core.util.DespawnBlink;
 import io.github.wbmjunior.polish.core.util.DurabilityAlarm;
 import io.github.wbmjunior.polish.core.util.Ease;
+import io.github.wbmjunior.polish.core.util.ItemPop;
+import io.github.wbmjunior.polish.core.util.ScreenEnter;
 import io.github.wbmjunior.polish.core.util.TooltipFit;
 import org.junit.jupiter.api.Test;
 
@@ -135,5 +138,53 @@ class CoreTest {
         assertTrue(DurabilityAlarm.isLow(1561 - 47, 1561));
         assertFalse(DurabilityAlarm.isLow(1561 - 48, 1561));
         assertFalse(DurabilityAlarm.isLow(0, 0));
+    }
+
+    @Test
+    void chargeMeterStaysUnderVanillasFullMark() {
+        assertEquals(0F, ChargeMeter.shown(-1F));
+        assertEquals(0.5F, ChargeMeter.shown(0.5F));
+        assertTrue(ChargeMeter.shown(1F) < 1F, "a full charge must stay under 1 or vanilla hides the bar");
+        assertTrue(ChargeMeter.shown(3F) * 17 >= 16F, "a full charge fills the crosshair bar");
+        assertEquals(0.25F, ChargeMeter.cooldown(0.75F), 1e-6);
+        assertEquals(0.3F, ChargeMeter.lower(Float.NaN, 0.3F));
+        assertEquals(0.2F, ChargeMeter.lower(0.2F, 0.3F));
+        assertTrue(Float.isNaN(ChargeMeter.lower(Float.NaN, Float.NaN)));
+    }
+
+    @Test
+    void itemPopMatchesTheHotbarShape() {
+        assertEquals(2F, ItemPop.squeeze(0F), 1e-6);
+        assertEquals(1F, ItemPop.squeeze(ItemPop.SECONDS), 1e-6);
+        assertEquals(1F, ItemPop.squeeze(Float.NaN));
+        assertEquals(0.5F, ItemPop.scaleX(2F), 1e-6);
+        assertEquals(1.5F, ItemPop.scaleY(2F), 1e-6);
+    }
+
+    @Test
+    void itemPopTrackerPopsOnlyWhenItemsArrive() {
+        Object dirt = new Object(), stone = new Object();
+        ItemPop.Tracker t = new ItemPop.Tracker();
+        long s = 1_000_000_000L, settled = s + 1_000_000_000L;
+        assertFalse(t.update(dirt, 5, s), "first sight never pops");
+        assertFalse(t.update(dirt, 9, s + 100_000_000L), "the screen still filling in does not pop");
+        assertTrue(t.update(dirt, 10, settled), "more of the same item pops");
+        assertEquals(0F, t.popAge(settled), 1e-6);
+        assertFalse(t.update(dirt, 4, settled + 1), "fewer does not pop");
+        assertFalse(t.update(stone, 4, settled + 2), "a swap does not pop");
+        assertFalse(t.update(null, 0, settled + 3), "emptying does not pop");
+        assertTrue(t.update(stone, 1, settled + 4), "an item in an empty slot pops");
+        assertTrue(Float.isNaN(new ItemPop.Tracker().popAge(s)));
+    }
+
+    @Test
+    void screenEnterEasesIntoPlace() {
+        assertEquals(ScreenEnter.START_SCALE, ScreenEnter.scale(ScreenEnter.progress(0F)), 1e-6);
+        assertEquals(ScreenEnter.START_DROP, ScreenEnter.drop(ScreenEnter.progress(0F)), 1e-6);
+        assertEquals(1F, ScreenEnter.scale(ScreenEnter.progress(ScreenEnter.SECONDS)), 1e-6);
+        assertEquals(0F, ScreenEnter.drop(ScreenEnter.progress(ScreenEnter.SECONDS)), 1e-6);
+        float half = ScreenEnter.progress(ScreenEnter.SECONDS / 2);
+        assertTrue(half > 0.5F && half < 1F, "eases out: past halfway at half time, got " + half);
+        assertTrue(ScreenEnter.done(ScreenEnter.SECONDS));
     }
 }
