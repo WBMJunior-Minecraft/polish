@@ -1,4 +1,4 @@
-plugins { id 'clarity.java-conventions' }
+plugins { id 'polish.java-conventions' }
 
 configurations {
     coreJava { canBeResolved = false; canBeConsumed = true }

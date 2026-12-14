@@ -1,8 +1,6 @@
-# Clarity
+# Polish
 
-Vanilla, but clearer. Clarity is a client-side mod for Minecraft 26.4 (Fabric and NeoForge) that fixes small things vanilla gets visibly wrong, adds gentle animations where the game jumps, and shows information the game already knows but keeps to itself. Every feature is its own switch.
-
-Clarity is a working name, and test builds use the mod id `clarity_qol`.
+Vanilla, polished. Polish is a client-side mod for Minecraft 26.4 (Fabric and NeoForge) that fixes small things vanilla gets visibly wrong, adds gentle animations where the game jumps, and shows information the game already knows but keeps to itself. Every feature is its own switch.
 
 ## What it does
 
@@ -21,9 +19,9 @@ Clarity is a working name, and test builds use the mod id `clarity_qol`.
 
 ## Settings
 
-Open the settings from Mod Menu on Fabric, or the Config button in the mods list on NeoForge. Each feature is Auto, On or Off, and changes apply right away. Auto turns a feature off by itself when another installed mod already does the same job, so the two never fight. Settings are saved in `config/clarity.properties`.
+Open the settings from Mod Menu on Fabric, or the Config button in the mods list on NeoForge. Each feature is Auto, On or Off, and changes apply right away. Auto turns a feature off by itself when another installed mod already does the same job, so the two never fight. Settings are saved in `config/polish.properties`.
 
-Clarity is client only. It works on any server, and the server never needs it.
+Polish is client only. It works on any server, and the server never needs it.
 
 ## Building
 
@@ -41,6 +39,6 @@ The jars are in `fabric/build/libs` and `neoforge/build/libs`.
 
 ## Authors and license
 
-Made by Wesley and Claude. Clarity is licensed under the LGPL-3.0; see [LICENSE.md](LICENSE.md).
+Made by Wesley and Claude. Polish is licensed under the LGPL-3.0; see [LICENSE.md](LICENSE.md).
 
 Nothing in this world is permanent, but truths like math clearly are. I hope you see the order of our universe and realize its creator is intentional. He desires a relationship with you. Jesus loves you, died for you, and lives again that you can live again free from the chains of evil. He has transformed my life, I pray He transforms yours. God bless!

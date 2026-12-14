@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "id": "clarity_qol-test",
+  "id": "polish-test",
   "version": "1.0.0",
-  "name": "Clarity GameTests",
+  "name": "Polish GameTests",
   "environment": "*",
   "entrypoints": {
     "fabric-client-gametest": [
-      "io.github.wbmjunior.clarity.fabric.gametest.ClarityClientTests"
+      "io.github.wbmjunior.polish.fabric.gametest.PolishClientTests"
     ]
   },
   "depends": {
-    "clarity_qol": "*",
+    "polish": "*",
     "fabric-gametest-api-v1": "*"
   }
 }

@@ -6,14 +6,14 @@
   "description": "${description}",
   "authors": ["${mod_author}", "${mod_coauthor}"],
   "license": "${license}",
-  "icon": "assets/clarity_qol/icon.png",
+  "icon": "assets/polish/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["io.github.wbmjunior.clarity.fabric.ClarityFabric"],
-    "modmenu": ["io.github.wbmjunior.clarity.fabric.ClarityModMenu"]
+    "client": ["io.github.wbmjunior.polish.fabric.PolishFabric"],
+    "modmenu": ["io.github.wbmjunior.polish.fabric.PolishModMenu"]
   },
   "mixins": [
-    "clarity.mixins.json"
+    "polish.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",

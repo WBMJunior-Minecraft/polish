@@ -16,7 +16,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64  # Loom 1.19 needs Java 25
 export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe SDL_VIDEO_FORCE_EGL=1
 
-display=${CLARITY_XVFB_DISPLAY:-:77}
+display=${POLISH_XVFB_DISPLAY:-:77}
 started=""
 sock=/tmp/.X11-unix/X${display#:}
 # A socket left by an Xvfb that died (for example after the machine restarted) is not a display.

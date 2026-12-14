@@ -2,7 +2,7 @@
 // module's mixins. Compiled against vanilla 26.x (Mojang names, unobfuscated) through
 // ModDevGradle's vanilla mode, then compiled again into each loader jar.
 plugins {
-    id 'clarity.java-conventions'
+    id 'polish.java-conventions'
     id 'net.neoforged.moddev'
 }
 

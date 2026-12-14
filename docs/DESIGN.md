@@ -1,33 +1,33 @@
-# Clarity: design and feature list
+# Polish: design and feature list
 
 Working draft, Dec 14, 2026. Minecraft 26.4, Fabric and NeoForge. Authors: Wesley and Claude. LGPL-3.0.
 
-## What Clarity is
+## What Polish is
 
 One client mod that makes vanilla feel finished: small visual fixes, gentle animations, and
 information the game already knows but doesn't show. It adds no items, blocks or mechanics,
 and it never changes what the server sees. Every feature is its own module with its own switch.
 
-Clarity is the quality half of a pair with Optimize. Optimize owns speed; Clarity owns how the
-game looks, reads and feels. Nothing in Clarity exists to make the game faster, and nothing in
+Polish is the quality half of a pair with Optimize. Optimize owns speed; Polish owns how the
+game looks, reads and feels. Nothing in Polish exists to make the game faster, and nothing in
 Optimize changes how the game looks.
 
 ## Rules every module follows
 
 1. **One job, one switch.** Each module does one thing and has its own Auto / On / Off setting.
-2. **Changes apply live.** Clarity's mixins are always present; each one checks its module's
+2. **Changes apply live.** Polish's mixins are always present; each one checks its module's
    switch at run time. Flipping a switch in the settings screen takes effect at once, no restart.
 3. **Steps aside on its own.** Each module lists the mods that already do its job (by mod id).
    When one of them is installed, the module's Auto setting means off, and its mixins are not
    applied at all, so the two never fight. Choosing On overrides that, with a warning.
-4. **Client only, safe on any server.** Nothing needs Clarity on the server. Where the server
-   knows something the client doesn't (an item's real age), Clarity uses the exact value in
+4. **Client only, safe on any server.** Nothing needs Polish on the server. Where the server
+   knows something the client doesn't (an item's real age), Polish uses the exact value in
    singleplayer and LAN-host play, and a careful estimate elsewhere. A small optional server
    half can make it exact on servers later.
 5. **Vanilla look.** Animations are short (about 150 to 250 ms), ease out, and never delay input.
    Every colour, sprite and sound is vanilla's own.
 6. **Original code.** Written from scratch against Minecraft's own code; nothing copied from the
-   mods listed below. They are named only so Clarity can step aside for them.
+   mods listed below. They are named only so Polish can step aside for them.
 7. **Testable in the cloud.** Each module has a check in the Fabric client GameTests (a real
    client run headless under Xvfb), and a screenshot where the result is visual.
 
@@ -36,7 +36,7 @@ Optimize changes how the game looks.
 - One screen, opened from Mod Menu (Fabric) or the mods list Config button (NeoForge).
 - Grouped by area. Each row shows the choice and what it means right now, for example
   "Auto (off: Chat Animation is installed)". Hovering explains what the module does.
-- Saved to `config/clarity.properties` (plain text, one line per module).
+- Saved to `config/polish.properties` (plain text, one line per module).
 
 ## Feature list
 
@@ -98,17 +98,14 @@ try before anything is published.
   mods list; checked by hand under Xvfb because NeoForge has no client test runner.
 - Item seams are still in 26.4: with the fix off, 20 sky pixels show through a pickaxe in the
   test picture; with it on, none. NeoForge changes the method the fix hooks, so it has its own
-  small hook there (`clarity.neoforge.mixins.json`).
+  small hook there (`polish.neoforge.mixins.json`).
 - Tooltips never shrink below a readable size (half size at most, none at GUI scale 1). A
   tooltip too tall even at that size still runs off the bottom; scrolling it is comfort.tooltip_scroll.
 - The low-durability slot marker is a frame, not a fill: in 26.4 a fill lands on top of the item.
 
-## Open questions for Wesley (none block the first build)
+## Name
 
-- **Name clash.** "Clarity" is taken several times over on Modrinth: a mod with the mod id
-  `clarity` (a potion-effect HUD, 56K downloads, on 26.3), the Clarity shader (1.5M, on 26.4)
-  and the Clarity texture pack. Two mods with the same id crash the game, so the id must change,
-  and the public name probably should too. Free Modrinth slugs checked Dec 14: polish,
-  vanilla-polish, crisp, legible, finesse, lucidity, clarity-plus. Until Wesley picks, the test
-  builds use the mod id `clarity_qol`.
-- Repo: WBMJunior-Minecraft/clarity, created only on his yes.
+Wesley picked **Polish** on Dec 14, after the first name, Clarity, turned out to be taken (the mod
+id `clarity` belongs to a potion-effect HUD, and there is a Clarity shader and texture pack). The
+Modrinth slug `polish` was free on Dec 14, and no mod on GitHub declares the id `polish`.
+Mod id: `polish`. Package: `io.github.wbmjunior.polish`. Repo: WBMJunior-Minecraft/polish.

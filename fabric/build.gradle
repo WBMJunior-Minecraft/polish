@@ -1,10 +1,10 @@
 plugins {
-    id 'clarity.loader-conventions'
+    id 'polish.loader-conventions'
     id 'net.fabricmc.fabric-loom'
 }
 
 repositories {
-    // Mod Menu, compile-only: Clarity adds its settings button there when Mod Menu is installed.
+    // Mod Menu, compile-only: Polish adds its settings button there when Mod Menu is installed.
     exclusiveContent {
         forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup('maven.modrinth') }

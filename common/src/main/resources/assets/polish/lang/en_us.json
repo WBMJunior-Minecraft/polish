@@ -1,0 +1,23 @@
+{
+  "polish.settings.title": "Polish settings",
+  "polish.settings.hint": "Changes apply right away. Hover over a row to see what it does",
+  "polish.settings.restart": "Restart Minecraft to switch on what you chose",
+  "polish.settings.restart_on": "Switches on after a restart.",
+  "polish.settings.reset": "Reset to defaults",
+  "polish.settings.reset.help": "Every module back to Auto.",
+  "polish.state.auto": "Auto",
+  "polish.state.on": "On",
+  "polish.state.off": "Off",
+  "polish.area.fixes": "Fixes",
+  "polish.area.info": "Information",
+  "polish.area.anim": "Animations",
+  "polish.area.comfort": "Comfort",
+  "polish.module.fixes.item_gaps": "Item model seams",
+  "polish.module.fixes.tooltip_fit": "Tooltips fit the screen",
+  "polish.module.info.despawn_blink": "Despawning items blink",
+  "polish.module.info.sleep_blockers": "Show monsters blocking sleep",
+  "polish.module.info.durability_warning": "Low durability warning",
+  "polish.module.anim.chat_slide": "Sliding chat",
+  "polish.module.anim.hotbar_slide": "Gliding hotbar selection",
+  "polish.durability.low": "%s has %s uses left"
+}

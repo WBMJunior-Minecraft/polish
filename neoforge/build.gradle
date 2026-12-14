@@ -1,5 +1,5 @@
 plugins {
-    id 'clarity.loader-conventions'
+    id 'polish.loader-conventions'
     id 'net.neoforged.moddev'
 }
 

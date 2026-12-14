@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.wbmjunior.polish.mixin",
+  "plugin": "io.github.wbmjunior.polish.mixin.PolishMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [],
+  "client": [
+    "fixes.item_gaps.NeoForgeItemModelGeneratorMixin"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

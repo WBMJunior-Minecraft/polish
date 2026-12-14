@@ -1,6 +1,6 @@
 # License
 
-Clarity is free software under the GNU Lesser General Public License, version 3 only (LGPL-3.0-only).
+Polish is free software under the GNU Lesser General Public License, version 3 only (LGPL-3.0-only).
 The LGPL builds on the GNU General Public License, version 3, which is in [COPYING](COPYING).
 
 Copyright (C) 2026 Wesley Bradford Myers Jr and Claude
