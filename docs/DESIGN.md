@@ -48,7 +48,7 @@ Status: **1** = first batch (building now), **2** = next, **3** = later.
 |---|---|---|---|
 | fixes.item_gaps | Closes the see-through seams along the edges of flat item models (tools, swords, sticks) in hand and on the ground. Checked first that 26.4 still shows the gaps. | modelfix, nogapsinyoitems | 1 |
 | fixes.tooltip_fit | Tooltips never run off the screen: long lines wrap to the room that's left, and a tooltip taller than the screen shrinks to fit. | tooltipfix, itamio_tooltipfix | 1 |
-| fixes.trim_one_line | Armor trim shows as one line ("Trim: Gold Sentry") instead of three. | btt, better-trim-tooltips ids | 2 |
+| fixes.trim_one_line | Armor trim shows as one line ("Coast Armor Trim (Gold Material)") instead of three. | better-trim-tooltips, bettertrimtooltips, bettertrimtooltips263 | 2, built |
 
 ### Information (what the game knows but doesn't show)
 
@@ -57,7 +57,7 @@ Status: **1** = first batch (building now), **2** = next, **3** = later.
 | info.despawn_blink | Dropped items blink in their last 20 seconds, faster as the end nears. Exact in singleplayer; elsewhere timed from when you first saw the item. | cleardespawn, itamio_cleardespawn, clear-despawn-reworked | 1 |
 | info.sleep_blockers | When the bed says "You may not rest now", the monsters that are stopping you glow for 10 seconds. | monsters_in_the_closet, monsters_in_the_closet_reborn | 1 |
 | info.durability_warning | When the tool in your hand gets down to its last few uses, a short sound, a line above the hotbar and a pulsing red frame around the slot. Once per tool, re-armed after a repair. | tooldurabilitywarning, durability-warning, low-durability-warning | 1 |
-| info.attack_indicator | The attack indicator also shows bow and crossbow draw, trident charge and item cooldowns. | enhanced-attack-indicator ids | 2 |
+| info.charge_indicator | The attack indicator (crosshair or hotbar, as set in vanilla options) also fills for bow draw, crossbow loading, trident wind-up and the cooldown of an item in either hand. A full charge holds the bar full until you let go. | enhanced_attack_indicator, enhanced_attack_indicator_reborn | 2, built |
 | info.armor_detail | The armor bar shows enchantment glint and trim colour on each armor point. | detail armor bar ids | 3 |
 
 ### Animations (gentle motion where vanilla jumps)
@@ -66,15 +66,15 @@ Status: **1** = first batch (building now), **2** = next, **3** = later.
 |---|---|---|---|
 | anim.chat_slide | New chat lines slide up into place instead of appearing at once. | chatanimation, chatimpressiveanimation | 1 |
 | anim.hotbar_slide | The hotbar's selection box glides between slots. | (resource-pack mods only; none to detect) | 1 |
-| anim.screen_open | Inventory and container screens fade and scale in. | (to research) | 2 |
-| anim.item_pickup | A slot's item gives a small pop when its count changes, in the inventory as well as the hotbar. | (to research) | 2 |
+| anim.screen_open | Inventory and container screens grow from 94% and rise 4 pixels into place over 0.14 s. The dim behind them stays still. 26.4 draws screens with no shared transparency, so it is a scale-in, not a fade. | none found | 2, built |
+| anim.slot_pop | When more of an item lands in a slot of an open inventory, or an item lands in an empty slot, it pops like the hotbar does (same shape, 0.25 s). Not in the creative inventory, where switching tabs refills every slot. A slot's first 0.3 s never pops, so opening a chest is calm. | none found | 2, built |
 | anim.cursor_stack | The stack on your cursor eases toward the pointer and tilts slightly as it moves. | (to research) | 3 |
 
 ### Comfort (small conveniences)
 
 | Module | What it does | Status |
 |---|---|---|
-| comfort.chat_history | Keeps more than 100 chat lines and keeps them across server switches. | 2 |
+| comfort.chat_history | Chat keeps 1,000 lines and 1,000 typed entries instead of 100, and leaving a world keeps them, with a gray "Left the world" marker. Steps aside for morechathistory, longerchathistory, infchathistory, chathistoryplus, dcch, chatpatches. | 2, built |
 | comfort.tooltip_scroll | Scroll a tall tooltip with the mouse wheel instead of shrinking it. | 3 |
 
 ## What stays out
@@ -102,6 +102,14 @@ try before anything is published.
 - Tooltips never shrink below a readable size (half size at most, none at GUI scale 1). A
   tooltip too tall even at that size still runs off the bottom; scrolling it is comfort.tooltip_scroll.
 - The low-durability slot marker is a frame, not a fill: in 26.4 a fill lands on top of the item.
+
+## Second batch (Dec 14, 23:00 CT)
+
+Wesley said "Excellent, please proceed" on the feature list. Built: trim_one_line,
+charge_indicator, screen_open, slot_pop, chat_history (12 modules in all). Fabric: 15 unit tests
+and 15 in-game checks pass. NeoForge: checked by hand under Xvfb (trim tooltip, bow charge bar,
+inventory opening, chat kept across leaving and rejoining a world), no mixin errors. On branch
+`next-batch` of WBMJunior-Minecraft/polish.
 
 ## Name
 
