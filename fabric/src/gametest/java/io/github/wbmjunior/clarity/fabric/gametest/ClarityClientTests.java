@@ -1,0 +1,370 @@
+package io.github.wbmjunior.clarity.fabric.gametest;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.wbmjunior.clarity.Clarity;
+import io.github.wbmjunior.clarity.client.ClaritySettingsScreen;
+import io.github.wbmjunior.clarity.core.config.ClarityConfig;
+import io.github.wbmjunior.clarity.core.module.ModuleState;
+import io.github.wbmjunior.clarity.core.module.Modules;
+import io.github.wbmjunior.clarity.feature.ChatSlide;
+import io.github.wbmjunior.clarity.feature.DespawnBlinker;
+import io.github.wbmjunior.clarity.feature.DurabilityWarning;
+import io.github.wbmjunior.clarity.feature.HotbarSlide;
+import io.github.wbmjunior.clarity.feature.ItemGaps;
+import io.github.wbmjunior.clarity.feature.SleepBlockers;
+import io.github.wbmjunior.clarity.feature.TooltipFitter;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Every Clarity module checked in a real 26.4 client. Every check runs even if an earlier one
+ * fails, and the test fails at the end with one line per failed check.
+ */
+public class ClarityClientTests implements FabricClientGameTest {
+    static final Logger LOG = LoggerFactory.getLogger("Clarity/ClientTests");
+
+    interface Check { void run(ClientGameTestContext context, TestSingleplayerContext world) throws Exception; }
+    record Named(String name, Check check, boolean needsWorld) {}
+
+    static final List<Named> CHECKS = List.of(
+            new Named("allModulesOnByDefault", ClarityClientTests::allOn, false),
+            new Named("settingsScreenAppliesLive", ClarityClientTests::settingsScreen, false),
+            new Named("itemGapsBakedIn", ClarityClientTests::itemGapsBaked, false),
+            new Named("tooltipWrapsAndShrinks", ClarityClientTests::tooltips, false),
+            new Named("itemGapsPictures", ClarityClientTests::itemGapsPictures, true),
+            new Named("despawnBlinkKnowsTrueAge", ClarityClientTests::despawnBlink, true),
+            new Named("sleepBlockersGlow", ClarityClientTests::sleepBlockers, true),
+            new Named("durabilityWarnsOnce", ClarityClientTests::durability, true),
+            new Named("chatSlides", ClarityClientTests::chatSlide, true),
+            new Named("hotbarGlides", ClarityClientTests::hotbarSlide, true)
+    );
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        Path file = Clarity.configDir().resolve(ClarityConfig.FILE_NAME);
+        String before = read(file);
+        List<String> failures = new ArrayList<>();
+        int passed = 0;
+        try {
+            for (Named c : CHECKS.stream().filter(c -> !c.needsWorld()).toList()) passed += run(c, context, null, failures);
+            try (TestSingleplayerContext world = context.worldBuilder().create()) {
+                context.waitTicks(40);
+                world.getServer().runCommand("gamemode survival @p");
+                world.getServer().runCommand("time set 13000");
+                world.getServer().runCommand("gamerule advance_time false");
+                world.getServer().runCommand("gamerule spawn_mobs false");
+                world.getServer().runCommand("kill @e[type=!player]");
+                // An invisible floor high in the sky, so pictures show only what each check sets up.
+                world.getServer().runCommand("fill -10 199 -10 10 199 14 barrier");
+                world.getServer().runCommand("tp @p 0.5 200 0.5 0 0");
+                context.waitTicks(20);
+                for (Named c : CHECKS.stream().filter(Named::needsWorld).toList()) passed += run(c, context, world, failures);
+            }
+        } finally {
+            write(file, before);
+        }
+        LOG.info("Clarity client checks: {} passed, {} failed", passed, failures.size());
+        if (!failures.isEmpty()) throw new AssertionError(failures.size() + " client checks failed:\n" + String.join("\n", failures));
+    }
+
+    private static int run(Named c, ClientGameTestContext context, TestSingleplayerContext world, List<String> failures) {
+        try {
+            c.check().run(context, world);
+            LOG.info("PASS {}", c.name());
+            return 1;
+        } catch (Throwable t) {
+            String line = "FAIL " + c.name() + ": " + t;
+            LOG.error(line, t);
+            failures.add(line);
+            return 0;
+        } finally {
+            context.runOnClient(mc -> Clarity.apply(Clarity.config().withDefaults()));
+            context.waitTicks(2);
+        }
+    }
+
+    static void check(boolean ok, String message) {
+        if (!ok) throw new AssertionError(message);
+    }
+
+    // ---- Checks ------------------------------------------------------------------------------
+
+    static void allOn(ClientGameTestContext context, TestSingleplayerContext world) {
+        for (var m : Modules.ALL) check(Clarity.on(m.id()), m.id() + " is off: " + Clarity.atLoad(m.id()).reason());
+    }
+
+    static void settingsScreen(ClientGameTestContext context, TestSingleplayerContext world) {
+        String module = HotbarSlide.ID;
+        context.setScreen(() -> new ClaritySettingsScreen(null));
+        context.waitForScreen(ClaritySettingsScreen.class);
+        context.waitTicks(2);
+        context.takeScreenshot("clarity-settings");
+        check(label(context, module).endsWith("Auto (on)"), "row read " + label(context, module));
+        // Auto -> On -> Off: two clicks, and the module stops at once with no restart note.
+        click(context, module);
+        check(value(context, module) == ModuleState.ON, "first click gave " + value(context, module));
+        click(context, module);
+        check(value(context, module) == ModuleState.OFF, "second click gave " + value(context, module));
+        check(!context.computeOnClient(c -> Clarity.on(module)), "module still on after switching it off");
+        String note = context.computeOnClient(c -> screen(c).noteForTest().getString());
+        check(note.startsWith("Changes apply right away"), "note read: " + note);
+        String saved = read(Clarity.configDir().resolve(ClarityConfig.FILE_NAME));
+        check(saved != null && saved.contains("\nmodule." + module + "=off\n"), "file was not saved at once: " + saved);
+        context.takeScreenshot("clarity-settings-off");
+        context.clickScreenButton("clarity.settings.reset");
+        check(value(context, module) == ModuleState.AUTO, "reset gave " + value(context, module));
+        check(context.computeOnClient(c -> Clarity.on(module)), "module not back on after reset");
+        context.clickScreenButton("gui.done");
+        context.waitTicks(2);
+    }
+
+    static void itemGapsBaked(ClientGameTestContext context, TestSingleplayerContext world) {
+        int grown = ItemGaps.grownSoFar();
+        check(grown > 1000, "only " + grown + " item edge strips were lengthened while models loaded");
+    }
+
+    /** A test screen that asks for one long tooltip near the right edge. */
+    static final class TooltipScreen extends Screen {
+        final List<Component> lines;
+        final int mx, my;
+
+        TooltipScreen(List<Component> lines, int mx, int my) {
+            super(Component.literal("Tooltip test"));
+            this.lines = lines;
+            this.mx = mx;
+            this.my = my;
+        }
+
+        @Override
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            super.extractRenderState(g);
+            g.setComponentTooltipForNextFrame(this.font, lines, mx, my);
+        }
+    }
+
+    static void tooltips(ClientGameTestContext context, TestSingleplayerContext world) {
+        int w = context.computeOnClient(c -> c.getWindow().getGuiScaledWidth());
+        int h = context.computeOnClient(c -> c.getWindow().getGuiScaledHeight());
+        String longLine = "This tooltip line is far too long to fit on the screen in one piece, so vanilla would let it run off the edge where nobody can read it, but Clarity wraps it onto more lines instead.";
+        context.setScreen(() -> new TooltipScreen(List.of(Component.literal("Wide"), Component.literal(longLine)), w - 60, h / 2));
+        context.waitTicks(3);
+        context.takeScreenshot("clarity-tooltip-wide");
+        int lines = context.computeOnClient(c -> TooltipFitter.lastLines());
+        check(lines >= 3, "wide tooltip has " + lines + " lines, expected it wrapped");
+
+        List<Component> tall = new ArrayList<>();
+        for (int i = 0; i < 60; i++) tall.add(Component.literal("Line " + (i + 1) + " of a very tall tooltip"));
+        context.setScreen(() -> new TooltipScreen(tall, w / 2, h / 2));
+        context.waitTicks(3);
+        context.takeScreenshot("clarity-tooltip-tall");
+        float scale = context.computeOnClient(c -> TooltipFitter.lastScale());
+        check(scale < 1f && scale >= 0.25f, "tall tooltip scale " + scale);
+        context.setScreen(() -> null);
+        context.waitTicks(2);
+    }
+
+    static void itemGapsPictures(ClientGameTestContext context, TestSingleplayerContext world) throws Exception {
+        // A big flat pickaxe seen almost edge-on against the sky: seams show as bright lines.
+        world.getServer().runCommand("tp @p 0.5 200 0.5 0 0");
+        world.getServer().runCommand("time set 6000");
+        world.getServer().runCommand("summon item_display 0.5 201.6 3.5 {item:{id:\"minecraft:iron_pickaxe\",count:1},"
+                + "transformation:{left_rotation:[0f,0.58f,0f,0.81f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[3f,3f,3f]},brightness:{sky:15,block:15}}");
+        context.runOnClient(c -> { if (!c.gui.hud.isHidden()) c.gui.hud.toggle(); });
+        context.waitTicks(20);
+        Path on = context.takeScreenshot("clarity-item-gaps-on");
+        context.runOnClient(c -> Clarity.apply(Clarity.config().withState(Modules.byId(ItemGaps.ID).orElseThrow(), ModuleState.OFF)));
+        context.waitTicks(5);
+        context.waitFor(c -> c.gui.overlay() == null, 1200);
+        context.waitTicks(20);
+        Path off = context.takeScreenshot("clarity-item-gaps-off");
+        context.runOnClient(c -> Clarity.apply(Clarity.config().withDefaults()));
+        context.waitTicks(5);
+        context.waitFor(c -> c.gui.overlay() == null, 1200);
+        context.runOnClient(c -> { if (c.gui.hud.isHidden()) c.gui.hud.toggle(); });
+        world.getServer().runCommand("kill @e[type=item_display]");
+        world.getServer().runCommand("time set 13000");
+        // Where the sky shows through the item in one picture but not the other is a seam.
+        int[] seams = seams(on, off);
+        LOG.info("Item seams: {} sky pixels show through with the fix off, {} with it on", seams[1], seams[0]);
+        check(seams[1] > 0, "no seams without the fix: 26.4 may have fixed them itself");
+        check(seams[0] < seams[1], seams[0] + " seams with the fix on, " + seams[1] + " with it off");
+    }
+
+    static void despawnBlink(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("tp @p 0.5 200 0.5 0 30");
+        // Age 5800 ticks of 6000: 10 seconds left. NoGravity keeps it in view mid-air.
+        world.getServer().runCommand("summon item 0.5 200.5 3.5 {Item:{id:\"minecraft:diamond\",count:1},Age:5800s,PickupDelay:32767s,NoGravity:1b}");
+        context.waitTicks(10);
+        int remaining = context.computeOnClient(c -> {
+            for (Entity e : c.level.entitiesForRendering()) {
+                if (e instanceof ItemEntity item) return DespawnBlinker.remainingFor(item);
+            }
+            return -2;
+        });
+        check(remaining != -2, "the client never saw the item");
+        check(remaining > 0 && remaining < 200, "client thinks the item has " + remaining + " ticks left; it has under 200");
+        context.takeScreenshot("clarity-despawn-blink");
+        world.getServer().runCommand("kill @e[type=item]");
+    }
+
+    static void sleepBlockers(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("tp @p 0.5 200 0.5 0 20");
+        world.getServer().runCommand("summon zombie 0.5 200 5.5 {NoAI:1b,PersistenceRequired:1b}");
+        world.getServer().runCommand("summon zombie 20.5 200 5.5 {NoAI:1b,PersistenceRequired:1b}"); // too far to count
+        context.waitTicks(10);
+        world.getServer().runOnServer(server -> {
+            ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+            p.sendOverlayMessage(Player.BedSleepingProblem.NOT_SAFE.message());
+        });
+        context.waitTicks(5);
+        int count = context.computeOnClient(c -> SleepBlockers.glowingCount());
+        check(count == 1, count + " monsters glowing, expected the one near the bed");
+        boolean glows = context.computeOnClient(c -> {
+            for (Entity e : c.level.entitiesForRendering()) {
+                if (e instanceof Zombie z && z.getZ() < 10 && z.getX() < 5) return c.shouldEntityAppearGlowing(z);
+            }
+            return false;
+        });
+        check(glows, "the near zombie does not glow");
+        context.takeScreenshot("clarity-sleep-blockers");
+        world.getServer().runCommand("kill @e[type=zombie]");
+    }
+
+    static void durability(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("tp @p 0.5 200 0.5 0 0");
+        int before = context.computeOnClient(c -> DurabilityWarning.warningsSoFar());
+        // Iron pickaxe: 250 uses, warning at 8 left. Start at 10 left, then wear it to 7.
+        world.getServer().runOnServer(server -> {
+            ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+            ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
+            pick.setDamageValue(pick.getMaxDamage() - 10);
+            p.getInventory().setItem(0, pick);
+            p.getInventory().setSelectedSlot(0);
+        });
+        context.waitTicks(5);
+        check(context.computeOnClient(c -> DurabilityWarning.warningsSoFar()) == before, "warned before the tool was low");
+        world.getServer().runOnServer(server -> {
+            ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+            p.getInventory().getItem(0).setDamageValue(p.getInventory().getItem(0).getMaxDamage() - 7);
+            p.inventoryMenu.broadcastChanges();
+        });
+        context.waitTicks(5);
+        check(context.computeOnClient(c -> DurabilityWarning.warningsSoFar()) == before + 1, "expected one warning, got " + (context.computeOnClient(c -> DurabilityWarning.warningsSoFar()) - before));
+        context.takeScreenshot("clarity-durability-warning");
+        world.getServer().runOnServer(server -> {
+            ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+            p.getInventory().getItem(0).setDamageValue(p.getInventory().getItem(0).getMaxDamage() - 5);
+            p.inventoryMenu.broadcastChanges();
+        });
+        context.waitTicks(5);
+        check(context.computeOnClient(c -> DurabilityWarning.warningsSoFar()) == before + 1, "warned a second time for the same tool");
+        world.getServer().runCommand("clear @p");
+    }
+
+    static void chatSlide(ClientGameTestContext context, TestSingleplayerContext world) {
+        float right = context.computeOnClient(c -> {
+            c.gui.hud.getChat().addClientSystemMessage(Component.literal("A new chat line slides up into place"));
+            return ChatSlide.offsetLines();
+        });
+        check(right > 0.5f, "offset right after the message was " + right);
+        context.waitTicks(1);
+        context.takeScreenshot("clarity-chat-slide-mid");
+        context.waitTicks(20);
+        float later = context.computeOnClient(c -> ChatSlide.offsetLines());
+        check(later == 0f, "offset a second later was " + later);
+    }
+
+    static void hotbarSlide(ClientGameTestContext context, TestSingleplayerContext world) {
+        context.runOnClient(c -> c.player.getInventory().setSelectedSlot(0));
+        context.waitTicks(10);
+        context.runOnClient(c -> c.player.getInventory().setSelectedSlot(8));
+        context.waitTicks(1);
+        float mid = context.computeOnClient(c -> HotbarSlide.shownSlot());
+        check(mid > 0f && mid < 8f, "box at slot " + mid + " one frame after the change");
+        context.waitTicks(20);
+        float end = context.computeOnClient(c -> HotbarSlide.shownSlot());
+        check(end == 8f, "box at slot " + end + " after a second");
+    }
+
+    /** [sky only in on, sky only in off]: pixels where the sky shows in one picture but item in the other. */
+    static int[] seams(Path on, Path off) throws java.io.IOException {
+        java.awt.image.BufferedImage a = javax.imageio.ImageIO.read(on.toFile());
+        java.awt.image.BufferedImage b = javax.imageio.ImageIO.read(off.toFile());
+        int[] n = new int[2];
+        for (int y = 0; y < a.getHeight(); y++) {
+            for (int x = 0; x < a.getWidth(); x++) {
+                boolean skyA = sky(a.getRGB(x, y)), skyB = sky(b.getRGB(x, y));
+                if (skyA && !skyB) n[0]++;
+                if (skyB && !skyA) n[1]++;
+            }
+        }
+        return n;
+    }
+
+    private static boolean sky(int rgb) {
+        return (rgb & 0xFF) > 200 && ((rgb >> 16) & 0xFF) > 120;
+    }
+
+    // ---- Helpers -----------------------------------------------------------------------------
+
+    private static void click(ClientGameTestContext context, String module) {
+        context.runOnClient(c -> screen(c).showForTest(screen(c).buttonForTest(module)));
+        context.waitTicks(2);
+        double[] at = context.computeOnClient(c -> {
+            CycleButton<?> b = screen(c).buttonForTest(module);
+            double scale = c.getWindow().getGuiScale();
+            return new double[] {(b.getX() + b.getWidth() / 2.0) * scale, (b.getY() + b.getHeight() / 2.0) * scale};
+        });
+        context.getInput().setCursorPos(at[0], at[1]);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(2);
+    }
+
+    private static ModuleState value(ClientGameTestContext context, String module) {
+        return context.computeOnClient(c -> screen(c).buttonForTest(module).getValue());
+    }
+
+    private static String label(ClientGameTestContext context, String module) {
+        return context.computeOnClient(c -> screen(c).buttonForTest(module).getMessage().getString());
+    }
+
+    private static ClaritySettingsScreen screen(Minecraft c) {
+        return (ClaritySettingsScreen) c.gui.screen();
+    }
+
+    private static String read(Path file) {
+        try {
+            return Files.exists(file) ? Files.readString(file) : null;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static void write(Path file, String text) {
+        try {
+            if (text == null) Files.deleteIfExists(file); else Files.writeString(file, text);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+}

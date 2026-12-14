@@ -1,0 +1,6 @@
+// Plugin versions are declared in settings.gradle; conventions live in build-logic/.
+tasks.register('testAll') {
+    group = 'verification'
+    description = 'Runs the unit tests and the Fabric client GameTests.'
+    dependsOn(':core:test', ':fabric:runClientGameTest')
+}

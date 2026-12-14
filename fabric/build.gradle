@@ -1,0 +1,36 @@
+plugins {
+    id 'clarity.loader-conventions'
+    id 'net.fabricmc.fabric-loom'
+}
+
+repositories {
+    // Mod Menu, compile-only: Clarity adds its settings button there when Mod Menu is installed.
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup('maven.modrinth') }
+    }
+}
+
+dependencies {
+    compileOnly("maven.modrinth:modmenu:${modmenu_version}")
+    minecraft("com.mojang:minecraft:${minecraft_version}")
+    implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${fabric_api_version}")
+}
+
+loom {
+    runs {
+        client { client(); setConfigName('Fabric Client'); ideConfigGenerated(true); runDir('runs/client') }
+    }
+}
+
+// Client GameTests through Fabric API's test support (a real client, run headless under Xvfb).
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "${mod_id}-test"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}

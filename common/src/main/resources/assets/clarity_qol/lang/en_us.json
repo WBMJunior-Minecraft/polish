@@ -1,0 +1,23 @@
+{
+  "clarity.settings.title": "Clarity settings",
+  "clarity.settings.hint": "Changes apply right away. Hover over a row to see what it does",
+  "clarity.settings.restart": "Restart Minecraft to switch on what you chose",
+  "clarity.settings.restart_on": "Switches on after a restart.",
+  "clarity.settings.reset": "Reset to defaults",
+  "clarity.settings.reset.help": "Every module back to Auto.",
+  "clarity.state.auto": "Auto",
+  "clarity.state.on": "On",
+  "clarity.state.off": "Off",
+  "clarity.area.fixes": "Fixes",
+  "clarity.area.info": "Information",
+  "clarity.area.anim": "Animations",
+  "clarity.area.comfort": "Comfort",
+  "clarity.module.fixes.item_gaps": "Item model seams",
+  "clarity.module.fixes.tooltip_fit": "Tooltips fit the screen",
+  "clarity.module.info.despawn_blink": "Despawning items blink",
+  "clarity.module.info.sleep_blockers": "Show monsters blocking sleep",
+  "clarity.module.info.durability_warning": "Low durability warning",
+  "clarity.module.anim.chat_slide": "Sliding chat",
+  "clarity.module.anim.hotbar_slide": "Gliding hotbar selection",
+  "clarity.durability.low": "%s has %s uses left"
+}

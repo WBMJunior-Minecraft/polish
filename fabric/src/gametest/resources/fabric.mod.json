@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "clarity_qol-test",
+  "version": "1.0.0",
+  "name": "Clarity GameTests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "io.github.wbmjunior.clarity.fabric.gametest.ClarityClientTests"
+    ]
+  },
+  "depends": {
+    "clarity_qol": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}

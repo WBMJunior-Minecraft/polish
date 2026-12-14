@@ -1,0 +1,114 @@
+# Clarity: design and feature list
+
+Working draft, Dec 14, 2026. Minecraft 26.4, Fabric and NeoForge. Authors: Wesley and Claude. LGPL-3.0.
+
+## What Clarity is
+
+One client mod that makes vanilla feel finished: small visual fixes, gentle animations, and
+information the game already knows but doesn't show. It adds no items, blocks or mechanics,
+and it never changes what the server sees. Every feature is its own module with its own switch.
+
+Clarity is the quality half of a pair with Optimize. Optimize owns speed; Clarity owns how the
+game looks, reads and feels. Nothing in Clarity exists to make the game faster, and nothing in
+Optimize changes how the game looks.
+
+## Rules every module follows
+
+1. **One job, one switch.** Each module does one thing and has its own Auto / On / Off setting.
+2. **Changes apply live.** Clarity's mixins are always present; each one checks its module's
+   switch at run time. Flipping a switch in the settings screen takes effect at once, no restart.
+3. **Steps aside on its own.** Each module lists the mods that already do its job (by mod id).
+   When one of them is installed, the module's Auto setting means off, and its mixins are not
+   applied at all, so the two never fight. Choosing On overrides that, with a warning.
+4. **Client only, safe on any server.** Nothing needs Clarity on the server. Where the server
+   knows something the client doesn't (an item's real age), Clarity uses the exact value in
+   singleplayer and LAN-host play, and a careful estimate elsewhere. A small optional server
+   half can make it exact on servers later.
+5. **Vanilla look.** Animations are short (about 150 to 250 ms), ease out, and never delay input.
+   Every colour, sprite and sound is vanilla's own.
+6. **Original code.** Written from scratch against Minecraft's own code; nothing copied from the
+   mods listed below. They are named only so Clarity can step aside for them.
+7. **Testable in the cloud.** Each module has a check in the Fabric client GameTests (a real
+   client run headless under Xvfb), and a screenshot where the result is visual.
+
+## Settings
+
+- One screen, opened from Mod Menu (Fabric) or the mods list Config button (NeoForge).
+- Grouped by area. Each row shows the choice and what it means right now, for example
+  "Auto (off: Chat Animation is installed)". Hovering explains what the module does.
+- Saved to `config/clarity.properties` (plain text, one line per module).
+
+## Feature list
+
+Status: **1** = first batch (building now), **2** = next, **3** = later.
+
+### Fixes (things vanilla gets visibly wrong)
+
+| Module | What it does | Steps aside for | Status |
+|---|---|---|---|
+| fixes.item_gaps | Closes the see-through seams along the edges of flat item models (tools, swords, sticks) in hand and on the ground. Checked first that 26.4 still shows the gaps. | modelfix, nogapsinyoitems | 1 |
+| fixes.tooltip_fit | Tooltips never run off the screen: long lines wrap to the room that's left, and a tooltip taller than the screen shrinks to fit. | tooltipfix, itamio_tooltipfix | 1 |
+| fixes.trim_one_line | Armor trim shows as one line ("Trim: Gold Sentry") instead of three. | btt, better-trim-tooltips ids | 2 |
+
+### Information (what the game knows but doesn't show)
+
+| Module | What it does | Steps aside for | Status |
+|---|---|---|---|
+| info.despawn_blink | Dropped items blink in their last 20 seconds, faster as the end nears. Exact in singleplayer; elsewhere timed from when you first saw the item. | cleardespawn, itamio_cleardespawn, clear-despawn-reworked | 1 |
+| info.sleep_blockers | When the bed says "You may not rest now", the monsters that are stopping you glow for 10 seconds. | monsters_in_the_closet, monsters_in_the_closet_reborn | 1 |
+| info.durability_warning | When the tool in your hand gets down to its last few uses, a short sound, a line above the hotbar and a pulsing red frame around the slot. Once per tool, re-armed after a repair. | tooldurabilitywarning, durability-warning, low-durability-warning | 1 |
+| info.attack_indicator | The attack indicator also shows bow and crossbow draw, trident charge and item cooldowns. | enhanced-attack-indicator ids | 2 |
+| info.armor_detail | The armor bar shows enchantment glint and trim colour on each armor point. | detail armor bar ids | 3 |
+
+### Animations (gentle motion where vanilla jumps)
+
+| Module | What it does | Steps aside for | Status |
+|---|---|---|---|
+| anim.chat_slide | New chat lines slide up into place instead of appearing at once. | chatanimation, chatimpressiveanimation | 1 |
+| anim.hotbar_slide | The hotbar's selection box glides between slots. | (resource-pack mods only; none to detect) | 1 |
+| anim.screen_open | Inventory and container screens fade and scale in. | (to research) | 2 |
+| anim.item_pickup | A slot's item gives a small pop when its count changes, in the inventory as well as the hotbar. | (to research) | 2 |
+| anim.cursor_stack | The stack on your cursor eases toward the pointer and tilts slightly as it moves. | (to research) | 3 |
+
+### Comfort (small conveniences)
+
+| Module | What it does | Status |
+|---|---|---|
+| comfort.chat_history | Keeps more than 100 chat lines and keeps them across server switches. | 2 |
+| comfort.tooltip_scroll | Scroll a tall tooltip with the mouse wheel instead of shrinking it. | 3 |
+
+## What stays out
+
+- Anything for speed (that is Optimize), anything a server must agree to, new content,
+  keybind managers, minimaps and HUD info panels (well covered on 26.x).
+
+## First batch (0.1 test build)
+
+Framework (module list, step-aside rules, live switches, settings screen, Mod Menu and NeoForge
+config button) plus seven modules: item_gaps, tooltip_fit, despawn_blink, sleep_blockers,
+durability_warning, chat_slide, hotbar_slide. Wesley gets Fabric and NeoForge jars for 26.4 to
+try before anything is published.
+
+## Status (Dec 14, 22:40 CT)
+
+- All seven first-batch modules are built. Source: `mods/clarity/src/`. Test jars:
+  `mods/clarity/26.4-test/`. Screenshots: `mods/clarity/screenshots/`.
+- Fabric: 11 unit tests and 10 in-game checks pass in a real headless client.
+- NeoForge: a real client starts, joins a new world, and the settings screen opens from the
+  mods list; checked by hand under Xvfb because NeoForge has no client test runner.
+- Item seams are still in 26.4: with the fix off, 20 sky pixels show through a pickaxe in the
+  test picture; with it on, none. NeoForge changes the method the fix hooks, so it has its own
+  small hook there (`clarity.neoforge.mixins.json`).
+- Tooltips never shrink below a readable size (half size at most, none at GUI scale 1). A
+  tooltip too tall even at that size still runs off the bottom; scrolling it is comfort.tooltip_scroll.
+- The low-durability slot marker is a frame, not a fill: in 26.4 a fill lands on top of the item.
+
+## Open questions for Wesley (none block the first build)
+
+- **Name clash.** "Clarity" is taken several times over on Modrinth: a mod with the mod id
+  `clarity` (a potion-effect HUD, 56K downloads, on 26.3), the Clarity shader (1.5M, on 26.4)
+  and the Clarity texture pack. Two mods with the same id crash the game, so the id must change,
+  and the public name probably should too. Free Modrinth slugs checked Dec 14: polish,
+  vanilla-polish, crisp, legible, finesse, lucidity, clarity-plus. Until Wesley picks, the test
+  builds use the mod id `clarity_qol`.
+- Repo: WBMJunior-Minecraft/clarity, created only on his yes.

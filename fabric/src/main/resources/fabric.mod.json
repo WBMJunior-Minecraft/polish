@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${description}",
+  "authors": ["${mod_author}", "${mod_coauthor}"],
+  "license": "${license}",
+  "icon": "assets/clarity_qol/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["io.github.wbmjunior.clarity.fabric.ClarityFabric"],
+    "modmenu": ["io.github.wbmjunior.clarity.fabric.ClarityModMenu"]
+  },
+  "mixins": [
+    "clarity.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}"
+  }
+}

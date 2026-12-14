@@ -1,0 +1,18 @@
+plugins {
+    id 'clarity.loader-conventions'
+    id 'net.neoforged.moddev'
+}
+
+neoForge {
+    version = project.property('neoforge_version')
+    def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) accessTransformers.from(at.absolutePath)
+
+    runs {
+        client { client(); gameDirectory = project.file('runs/client') }
+    }
+
+    mods {
+        "${mod_id}" { sourceSet(sourceSets.main) }
+    }
+}

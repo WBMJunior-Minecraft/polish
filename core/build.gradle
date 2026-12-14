@@ -1,0 +1,14 @@
+plugins { id 'clarity.java-conventions' }
+
+configurations {
+    coreJava { canBeResolved = false; canBeConsumed = true }
+}
+artifacts { coreJava(sourceSets.main.java.sourceDirectories.singleFile) }
+
+dependencies {
+    testImplementation(platform("org.junit:junit-bom:${junit_version}"))
+    testImplementation('org.junit.jupiter:junit-jupiter')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
+}
+
+test { useJUnitPlatform() }
