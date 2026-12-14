@@ -19,7 +19,7 @@ Vanilla, polished. Polish is a client-side mod for Minecraft 26.4 (Fabric and Ne
 - **Chat slides in:** new chat lines slide up into place.
 - **Hotbar glides:** the selection box glides between slots.
 - **Screens ease in:** inventories and chests grow gently into place as they open. The world behind them stays still.
-- **Items pop into slots:** when more of an item lands in a slot of an open inventory, it gives the same little pop the hotbar does.
+- **Items slide between slots:** shift-click, swap with a number key or let the recipe book fill the grid, and the items glide from where they were to where they went instead of jumping.
 
 **Comfort**
 - **Longer chat history:** chat keeps 1,000 lines instead of 100. Leaving a world no longer wipes it, and a gray "Left the world" line marks where you left.

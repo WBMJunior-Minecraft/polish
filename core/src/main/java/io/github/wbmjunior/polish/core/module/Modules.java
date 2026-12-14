@@ -34,8 +34,8 @@ public final class Modules {
                     "The hotbar's selection box glides between slots."),
             new PolishModule("anim.screen_open", true, Set.of(),
                     "Inventories and chests ease in as they open instead of appearing all at once."),
-            new PolishModule("anim.slot_pop", true, Set.of(),
-                    "Items give a little pop when more of them lands in a slot of an open inventory, like they do on the hotbar."),
+            new PolishModule("anim.item_slide", true, Set.of(),
+                    "Items slide from slot to slot when you shift-click, swap with a number key, or let the recipe book fill the grid."),
             new PolishModule("comfort.chat_history", true,
                     Set.of("morechathistory", "longerchathistory", "infchathistory", "chathistoryplus", "dcch", "chatpatches"),
                     "Chat keeps 1,000 lines instead of 100, and keeps your messages and typed history when you leave a world.")

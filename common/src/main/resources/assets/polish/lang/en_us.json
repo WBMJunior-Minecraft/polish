@@ -22,7 +22,7 @@
   "polish.module.fixes.trim_one_line": "Armor trims on one line",
   "polish.module.info.charge_indicator": "Charge and cooldown indicator",
   "polish.module.anim.screen_open": "Screens ease in",
-  "polish.module.anim.slot_pop": "Items pop into slots",
+  "polish.module.anim.item_slide": "Items slide between slots",
   "polish.module.comfort.chat_history": "Longer chat history",
   "polish.durability.low": "%s has %s uses left",
   "polish.chat_history.left": "Left the world"

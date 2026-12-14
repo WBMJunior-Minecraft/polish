@@ -20,7 +20,8 @@
     "anim.chat_slide.ChatComponentMixin",
     "anim.hotbar_slide.HudMixin",
     "anim.screen_open.ScreenMixin",
-    "anim.slot_pop.SlotWidgetMixin",
+    "anim.item_slide.AbstractContainerScreenMixin",
+    "anim.item_slide.SlotWidgetMixin",
     "comfort.chat_history.ChatComponentAccessor",
     "comfort.chat_history.ChatComponentMixin",
     "comfort.chat_history.HudMixin"

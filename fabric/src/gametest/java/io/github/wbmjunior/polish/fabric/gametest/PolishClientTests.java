@@ -14,7 +14,8 @@ import io.github.wbmjunior.polish.feature.DurabilityWarning;
 import io.github.wbmjunior.polish.feature.HotbarSlide;
 import io.github.wbmjunior.polish.feature.ItemGaps;
 import io.github.wbmjunior.polish.feature.ScreenOpen;
-import io.github.wbmjunior.polish.feature.SlotPop;
+import io.github.wbmjunior.polish.feature.ItemSlide;
+import net.minecraft.world.inventory.ContainerInput;
 import io.github.wbmjunior.polish.feature.TrimOneLine;
 import io.github.wbmjunior.polish.mixin.comfort.chat_history.ChatComponentAccessor;
 import io.github.wbmjunior.polish.feature.SleepBlockers;
@@ -75,7 +76,7 @@ public class PolishClientTests implements FabricClientGameTest {
             new Named("trimOnOneLine", PolishClientTests::trimOneLine, true),
             new Named("chargeIndicatorFills", PolishClientTests::chargeIndicator, true),
             new Named("screensEaseIn", PolishClientTests::screenOpen, true),
-            new Named("itemsPopIntoSlots", PolishClientTests::slotPop, true),
+            new Named("itemsSlideBetweenSlots", PolishClientTests::itemSlide, true),
             new Named("chatKeptOnLeaving", PolishClientTests::chatHistory, true)
     );
 
@@ -407,23 +408,26 @@ public class PolishClientTests implements FabricClientGameTest {
         check(later == 1F, "the inventory was still easing in half a second later: " + later);
     }
 
-    static void slotPop(ClientGameTestContext context, TestSingleplayerContext world) {
+    static void itemSlide(ClientGameTestContext context, TestSingleplayerContext world) {
         world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("give @p minecraft:diamond 5");
+        context.waitTicks(3);
         context.runOnClient(c -> c.gui.setScreen(new InventoryScreen(c.player)));
         context.waitTicks(20);
-        int before = context.computeOnClient(c -> SlotPop.popsSoFar());
-        world.getServer().runCommand("give @p minecraft:diamond 5");
-        context.waitTicks(2);
-        context.takeScreenshot("polish-slot-pop");
-        int after = context.computeOnClient(c -> SlotPop.popsSoFar());
-        world.getServer().runCommand("give @p minecraft:diamond 3");
-        context.waitTicks(3);
-        int more = context.computeOnClient(c -> SlotPop.popsSoFar());
+        int before = context.computeOnClient(c -> ItemSlide.slidesSoFar());
+        // shift-click the diamonds from the first hotbar slot (slot 36 of the inventory menu) up into the inventory
+        context.runOnClient(c -> c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId, 36, 0,
+                ContainerInput.QUICK_MOVE, c.player));
+        context.waitTicks(1);
+        context.takeScreenshot("polish-item-slide");
+        int after = context.computeOnClient(c -> ItemSlide.slidesSoFar());
+        context.waitTicks(10);
+        int stillMoving = context.computeOnClient(c -> ItemSlide.slidingNow());
         context.setScreen(() -> null);
         context.waitTicks(2);
         world.getServer().runCommand("clear @p");
-        check(after > before, "no pop when diamonds arrived in an empty slot");
-        check(more > after, "no pop when more diamonds joined the stack");
+        check(after > before, "the diamonds did not slide when shift-clicked");
+        check(stillMoving == 0, "the diamonds were still sliding half a second later");
     }
 
     static void chatHistory(ClientGameTestContext context, TestSingleplayerContext world) {

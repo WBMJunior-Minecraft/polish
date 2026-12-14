@@ -67,7 +67,7 @@ Status: **1** = first batch (building now), **2** = next, **3** = later.
 | anim.chat_slide | New chat lines slide up into place instead of appearing at once. | chatanimation, chatimpressiveanimation | 1 |
 | anim.hotbar_slide | The hotbar's selection box glides between slots. | (resource-pack mods only; none to detect) | 1 |
 | anim.screen_open | Inventory and container screens grow from 94% and rise 4 pixels into place over 0.14 s. The dim behind them stays still. 26.4 draws screens with no shared transparency, so it is a scale-in, not a fade. | none found | 2, built |
-| anim.slot_pop | When more of an item lands in a slot of an open inventory, or an item lands in an empty slot, it pops like the hotbar does (same shape, 0.25 s). Not in the creative inventory, where switching tabs refills every slot. A slot's first 0.3 s never pops, so opening a chest is calm. | none found | 2, built |
+| anim.item_slide | Items that move from one slot to another in an open inventory (shift-click, number-key swap, recipe book, taking a crafted stack) glide from the old slot to the new one in 0.16 s, eased out, drawn above the other slots. Each frame the screen's slots are compared with the last frame; an item that turns up where the same item just left another slot slides from there. Items put down or picked up with the cursor just appear, as in vanilla. Not in the creative inventory, and not in a screen's first 0.3 s. Replaced the 0.2.0 pop after Wesley tried it (Dec 14). | none found | 2, built |
 | anim.cursor_stack | The stack on your cursor eases toward the pointer and tilts slightly as it moves. | (to research) | 3 |
 
 ### Comfort (small conveniences)
@@ -106,7 +106,7 @@ try before anything is published.
 ## Second batch (Dec 14, 23:00 CT)
 
 Wesley said "Excellent, please proceed" on the feature list. Built: trim_one_line,
-charge_indicator, screen_open, slot_pop, chat_history (12 modules in all). Fabric: 15 unit tests
+charge_indicator, screen_open, item_slide, chat_history (12 modules in all). Fabric: 15 unit tests
 and 15 in-game checks pass. NeoForge: checked by hand under Xvfb (trim tooltip, bow charge bar,
 inventory opening, chat kept across leaving and rejoining a world), no mixin errors. On branch
 `next-batch` of WBMJunior-Minecraft/polish.
