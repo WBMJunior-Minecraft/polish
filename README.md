@@ -11,7 +11,6 @@ Vanilla, polished. Polish is a client-side mod for Minecraft 26.4 (Fabric and Ne
 
 **Information**
 - **Despawning items blink:** dropped items blink in their last 20 seconds, faster near the end. Exact in singleplayer.
-- **Monsters blocking sleep:** when the bed says "You may not rest now", the monsters stopping you glow for 10 seconds.
 - **Low durability warning:** when a hotbar tool gets down to its last few uses, you hear a short sound, see a line above the hotbar, and its slot gets a pulsing red frame. Once per tool.
 - **Charge and cooldown indicator:** vanilla's attack indicator also fills while you draw a bow, load a crossbow or ready a trident, and while an item in your hand cools down, like an ender pearl.
 
@@ -19,7 +18,7 @@ Vanilla, polished. Polish is a client-side mod for Minecraft 26.4 (Fabric and Ne
 - **Chat slides in:** new chat lines slide up into place.
 - **Hotbar glides:** the selection box glides between slots.
 - **Screens ease in:** inventories and chests grow gently into place as they open. The world behind them stays still.
-- **Items pop into slots:** when more of an item lands in a slot of an open inventory, it gives the same little pop the hotbar does.
+- **Items slide between slots:** shift-click, swap with a number key or let the recipe book fill the grid, and the items glide from where they were to where they went instead of jumping.
 
 **Comfort**
 - **Longer chat history:** chat keeps 1,000 lines instead of 100. Leaving a world no longer wipes it, and a gray "Left the world" line marks where you left.

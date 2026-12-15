@@ -10,8 +10,8 @@ import io.github.wbmjunior.polish.core.util.ChargeMeter;
 import io.github.wbmjunior.polish.core.util.DespawnBlink;
 import io.github.wbmjunior.polish.core.util.DurabilityAlarm;
 import io.github.wbmjunior.polish.core.util.Ease;
-import io.github.wbmjunior.polish.core.util.ItemPop;
 import io.github.wbmjunior.polish.core.util.ScreenEnter;
+import io.github.wbmjunior.polish.core.util.SlotMoves;
 import io.github.wbmjunior.polish.core.util.TooltipFit;
 import org.junit.jupiter.api.Test;
 
@@ -153,28 +153,37 @@ class CoreTest {
     }
 
     @Test
-    void itemPopMatchesTheHotbarShape() {
-        assertEquals(2F, ItemPop.squeeze(0F), 1e-6);
-        assertEquals(1F, ItemPop.squeeze(ItemPop.SECONDS), 1e-6);
-        assertEquals(1F, ItemPop.squeeze(Float.NaN));
-        assertEquals(0.5F, ItemPop.scaleX(2F), 1e-6);
-        assertEquals(1.5F, ItemPop.scaleY(2F), 1e-6);
+    void slotMovesFindWhereItemsWent() {
+        Object dirt = new Object(), stone = new Object();
+        // shift-click: dirt leaves slot 0 and turns up in slot 2
+        var m = SlotMoves.find(new Object[]{dirt, null, null}, new int[]{5, 0, 0},
+                new Object[]{null, null, dirt}, new int[]{0, 0, 5});
+        assertEquals(java.util.List.of(new SlotMoves.Move(2, 0, false)), m);
+        // joining a stack elsewhere
+        m = SlotMoves.find(new Object[]{dirt, dirt}, new int[]{5, 10}, new Object[]{null, dirt}, new int[]{0, 15});
+        assertEquals(java.util.List.of(new SlotMoves.Move(1, 0, true)), m);
+        // number-key swap: two slides
+        m = SlotMoves.find(new Object[]{dirt, stone}, new int[]{1, 1}, new Object[]{stone, dirt}, new int[]{1, 1});
+        assertEquals(java.util.List.of(new SlotMoves.Move(0, 1, false), new SlotMoves.Move(1, 0, false)), m);
+        // one stack split into two slots: both come from the same place
+        m = SlotMoves.find(new Object[]{dirt, null, null}, new int[]{64, 0, 0},
+                new Object[]{null, dirt, dirt}, new int[]{0, 32, 32});
+        assertEquals(java.util.List.of(new SlotMoves.Move(1, 0, false), new SlotMoves.Move(2, 0, false)), m);
+        // an item from nowhere (a pickup, or put down with the cursor) does not slide
+        assertTrue(SlotMoves.find(new Object[]{null}, new int[]{0}, new Object[]{dirt}, new int[]{1}).isEmpty());
+        // nothing moves when nothing changed, or the slot count changed
+        assertTrue(SlotMoves.find(new Object[]{dirt}, new int[]{1}, new Object[]{dirt}, new int[]{1}).isEmpty());
+        assertTrue(SlotMoves.find(new Object[]{dirt}, new int[]{1}, new Object[0], new int[0]).isEmpty());
+        // a different item taking a slot's place is not a move from that slot
+        assertTrue(SlotMoves.find(new Object[]{dirt}, new int[]{1}, new Object[]{stone}, new int[]{1}).isEmpty());
     }
 
     @Test
-    void itemPopTrackerPopsOnlyWhenItemsArrive() {
-        Object dirt = new Object(), stone = new Object();
-        ItemPop.Tracker t = new ItemPop.Tracker();
-        long s = 1_000_000_000L, settled = s + 1_000_000_000L;
-        assertFalse(t.update(dirt, 5, s), "first sight never pops");
-        assertFalse(t.update(dirt, 9, s + 100_000_000L), "the screen still filling in does not pop");
-        assertTrue(t.update(dirt, 10, settled), "more of the same item pops");
-        assertEquals(0F, t.popAge(settled), 1e-6);
-        assertFalse(t.update(dirt, 4, settled + 1), "fewer does not pop");
-        assertFalse(t.update(stone, 4, settled + 2), "a swap does not pop");
-        assertFalse(t.update(null, 0, settled + 3), "emptying does not pop");
-        assertTrue(t.update(stone, 1, settled + 4), "an item in an empty slot pops");
-        assertTrue(Float.isNaN(new ItemPop.Tracker().popAge(s)));
+    void slotMovesLandOnTime() {
+        assertEquals(0F, SlotMoves.progress(0F));
+        assertEquals(0F, SlotMoves.progress(Float.NaN));
+        assertEquals(1F, SlotMoves.progress(SlotMoves.SECONDS), 1e-6);
+        assertTrue(SlotMoves.progress(SlotMoves.SECONDS / 2) > 0.5F, "slides ease out");
     }
 
     @Test
