@@ -2,6 +2,9 @@ package io.github.wbmjunior.polish.feature;
 
 import io.github.wbmjunior.polish.Polish;
 import io.github.wbmjunior.polish.core.util.TooltipFit;
+import io.github.wbmjunior.polish.core.util.TooltipPages;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import io.github.wbmjunior.polish.mixin.fixes.tooltip_fit.ClientTextTooltipAccessor;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -12,8 +15,6 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
-import org.joml.Vector2i;
-import org.joml.Vector2ic;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -21,13 +22,19 @@ import java.util.List;
 
 /**
  * fixes.tooltip_fit: a tooltip too wide for the screen is wrapped onto more lines, and one too
- * tall is drawn smaller, so every line can be read.
+ * tall is split into pages. Each page repeats the item's name and ends with a "Page 1 of 3" line;
+ * the left and right arrow keys flip pages while the tooltip shows.
  */
 public final class TooltipFitter {
     public static final String ID = "fixes.tooltip_fit";
+    /** A key press counts for the tooltip only if it was drawn this recently. */
+    private static final long SHOWN_NANOS = 250_000_000L;
     private static boolean drawing;
     private static int lastLines = -1;
-    private static float lastScale = 1f;
+    private static String pagedKey = "";
+    private static int page;
+    private static int pages;
+    private static long pagedDrawnNanos;
 
     private TooltipFitter() {}
 
@@ -58,42 +65,98 @@ public final class TooltipFitter {
             }
         }
 
-        int height = linesBeforeExtraSpace > 0 && linesBeforeExtraSpace < lines.size() ? 0 : -2;
-        for (ClientTooltipComponent line : out) height += line.getHeight(font);
-        float scale = TooltipFit.scaleToFit(height + 2, screenH,
-                TooltipFit.minScale(net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale()));
-        if (!wrap && scale == 1f) return false;
+        int[] heights = new int[out.size()];
+        int height = 0;
+        for (int i = 0; i < heights.length; i++) height += heights[i] = out.get(i).getHeight(font);
+        int room = TooltipFit.room(screenH);
+        boolean tall = height > room && out.size() > 1;
+        if (!wrap && !tall) return false;
 
-        lastLines = out.size();
-        lastScale = scale;
+        List<ClientTooltipComponent> shown = out;
+        int shownExtra = extra;
+        if (tall) {
+            // The name, and whatever vanilla sets apart with it, starts every page.
+            int header = extra > 0 && extra <= 3 && extra < out.size() ? extra : 1;
+            int headerHeight = 0;
+            for (int i = 0; i < header; i++) headerHeight += heights[i];
+            ClientTooltipComponent footer = ClientTooltipComponent.create(pageLine(0, 2).getVisualOrderText());
+            int bodyRoom = room - headerHeight - 2 - footer.getHeight(font) - 2;
+            List<Integer> starts = TooltipPages.starts(heights, header, Math.max(1, bodyRoom));
+
+            String key = keyOf(out, header, starts.size());
+            if (!key.equals(pagedKey)) {
+                pagedKey = key;
+                page = 0;
+            }
+            pages = starts.size();
+            page = TooltipPages.step(page, 0, pages);
+            pagedDrawnNanos = System.nanoTime();
+
+            int from = starts.get(page);
+            int to = page + 1 < pages ? starts.get(page + 1) : out.size();
+            shown = new ArrayList<>(header + (to - from) + 1);
+            shown.addAll(out.subList(0, header));
+            shown.addAll(out.subList(from, to));
+            shown.add(ClientTooltipComponent.create(pageLine(page, pages).getVisualOrderText()));
+            shownExtra = header;
+        }
+
+        lastLines = shown.size();
         drawing = true;
         try {
-            if (scale == 1f) {
-                g.tooltip(font, out, xo, yo, positioner, style, extra);
-            } else {
-                g.pose().pushMatrix();
-                g.pose().scale(scale, scale);
-                g.tooltip(font, out, xo, yo, scaled(positioner, scale), style, extra);
-                g.pose().popMatrix();
-            }
+            g.tooltip(font, shown, xo, yo, positioner, style, shownExtra);
         } finally {
             drawing = false;
         }
         return true;
     }
 
-    /** For the client tests: lines and scale of the last tooltip Polish changed. */
+    /**
+     * The left and right arrow keys flip a paged tooltip while it shows. Returns true when the
+     * key was used, so nothing else acts on it.
+     */
+    public static boolean onKey(int key) {
+        if (!Polish.on(ID) || pages < 2 || System.nanoTime() - pagedDrawnNanos > SHOWN_NANOS) return false;
+        if (key == KEY_LEFT) page = TooltipPages.step(page, -1, pages);
+        else if (key == KEY_RIGHT) page = TooltipPages.step(page, 1, pages);
+        else return false;
+        return true;
+    }
+
+    private static final int KEY_RIGHT = com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT;
+    private static final int KEY_LEFT = com.mojang.blaze3d.platform.InputConstants.KEY_LEFT;
+
+    /** "< Page 2 of 3 >", with an arrow lit only where there is a page to go to. */
+    static Component pageLine(int page, int pages) {
+        Style lit = Style.EMPTY.withColor(ChatFormatting.YELLOW);
+        Style dim = Style.EMPTY.withColor(ChatFormatting.DARK_GRAY);
+        return Component.empty()
+                .append(Component.literal("\u25C0 ").withStyle(page > 0 ? lit : dim))
+                .append(Component.translatable("polish.tooltip.page", page + 1, pages).withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(" \u25B6").withStyle(page + 1 < pages ? lit : dim));
+    }
+
+    /** Tells one tooltip from another, so a new one opens on its first page. */
+    private static String keyOf(List<ClientTooltipComponent> lines, int header, int pageCount) {
+        StringBuilder sb = new StringBuilder().append(lines.size()).append('|').append(pageCount);
+        for (int i = 0; i < header; i++) {
+            sb.append('|');
+            if (lines.get(i) instanceof ClientTextTooltip text) {
+                ((ClientTextTooltipAccessor) text).polish$text().accept((index, st, cp) -> {
+                    sb.appendCodePoint(cp);
+                    return true;
+                });
+            }
+        }
+        return sb.toString();
+    }
+
+    /** For the client tests. */
     public static int lastLines() { return lastLines; }
 
-    public static float lastScale() { return lastScale; }
+    public static int page() { return page; }
 
-    /** Lets the positioner work in the shrunken coordinates the tooltip is drawn in. */
-    private static ClientTooltipPositioner scaled(ClientTooltipPositioner inner, float s) {
-        return (screenW, screenH, x, y, w, h) -> {
-            Vector2ic p = inner.positionTooltip((int) (screenW / s), (int) (screenH / s), Math.round(x / s), Math.round(y / s), w, h);
-            return new Vector2i(p.x(), Math.max(TooltipFit.MARGIN, p.y()));
-        };
-    }
+    public static int pages() { return pages; }
 
     /** Turns already-laid-out text back into styled text so it can be wrapped again. */
     static FormattedText toText(FormattedCharSequence seq) {

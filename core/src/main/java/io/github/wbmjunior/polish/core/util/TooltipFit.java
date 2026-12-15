@@ -3,7 +3,7 @@ package io.github.wbmjunior.polish.core.util;
 /**
  * Layout math for keeping a tooltip on screen. Vanilla puts a tooltip 12 pixels right of the
  * mouse, or flips it to the left when it doesn't fit; a tooltip wider than either side still runs
- * off the edge, and one taller than the screen runs off the top.
+ * off the edge, and one taller than the screen runs off the top (Polish splits those into pages).
  */
 public final class TooltipFit {
     /** Room left between the tooltip's background and the screen edge. */
@@ -29,18 +29,8 @@ public final class TooltipFit {
         return widestLine > availableWidth(screenWidth, mouseX);
     }
 
-    /**
-     * 1 when the tooltip fits the screen's height; otherwise the scale that makes it fit, but never
-     * below {@code minScale}, because text drawn smaller than that can't be read.
-     */
-    public static float scaleToFit(int tooltipHeight, int screenHeight, float minScale) {
-        int room = screenHeight - 2 * MARGIN - 3;
-        if (tooltipHeight <= room || tooltipHeight <= 0) return 1f;
-        return Math.max(minScale, room / (float) tooltipHeight);
-    }
-
-    /** The smallest readable scale: half size, and never under one real pixel per font pixel. */
-    public static float minScale(double guiScale) {
-        return (float) Math.max(0.5, 1.0 / Math.max(1.0, guiScale));
+    /** The height a tooltip's lines may fill on a screen this tall, inside its border and margins. */
+    public static int room(int screenHeight) {
+        return screenHeight - 2 * MARGIN - 3 - 2;
     }
 }

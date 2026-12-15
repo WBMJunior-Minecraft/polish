@@ -15,10 +15,10 @@ public final class Modules {
                     Set.of("better-trim-tooltips", "bettertrimtooltips", "bettertrimtooltips263"),
                     "Armor trims take one tooltip line instead of three: the pattern and its material together."),
             new PolishModule("fixes.tooltip_fit", true, Set.of("tooltipfix", "itamio_tooltipfix"),
-                    "Keeps tooltips on the screen: long lines wrap, and a tooltip taller than the screen shrinks to fit."),
+                    "Keeps tooltips on the screen: long lines wrap, and a tooltip taller than the screen splits into pages you flip with the arrow keys."),
             new PolishModule("info.despawn_blink", true,
                     Set.of("cleardespawn", "itamio_cleardespawn", "clear-despawn-reworked"),
-                    "Dropped items blink in their last 20 seconds, faster as the end nears."),
+                    "Dropped items blink in their last 20 seconds: slowly, then faster, then fast, so you can tell how close they are to vanishing."),
             new PolishModule("info.durability_warning", true,
                     Set.of("tooldurabilitywarning", "durability-warning", "low-durability-warning", "lowdurabilitywarning"),
                     "Warns you once, with a sound and a line above the hotbar, when the tool in your hand is about to break."),
@@ -35,7 +35,11 @@ public final class Modules {
                     "Items slide from slot to slot when you shift-click, swap with a number key, or let the recipe book fill the grid."),
             new PolishModule("comfort.chat_history", true,
                     Set.of("morechathistory", "longerchathistory", "infchathistory", "chathistoryplus", "dcch", "chatpatches"),
-                    "Chat keeps 1,000 lines instead of 100, and keeps your messages and typed history when you leave a world.")
+                    "Chat keeps 1,000 lines instead of 100, and keeps your messages and typed history when you leave a world."),
+            new PolishModule("comfort.mouse_tweaks", true, Set.of("mousetweaks", "itemscroller"),
+                    "Hold Shift and drag across slots to move every stack you pass; scroll over a stack to move items one at a time."),
+            new PolishModule("fixes.title_scroll", true, Set.of(),
+                    "Titles, subtitles and action bar messages too wide for the screen scroll back and forth so you can read all of them.")
     );
 
     public static Optional<PolishModule> byId(String id) {

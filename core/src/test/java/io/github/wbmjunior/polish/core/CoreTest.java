@@ -13,6 +13,8 @@ import io.github.wbmjunior.polish.core.util.Ease;
 import io.github.wbmjunior.polish.core.util.ScreenEnter;
 import io.github.wbmjunior.polish.core.util.SlotMoves;
 import io.github.wbmjunior.polish.core.util.TooltipFit;
+import io.github.wbmjunior.polish.core.util.TooltipPages;
+import io.github.wbmjunior.polish.core.util.TextScroll;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -94,28 +96,34 @@ class CoreTest {
     }
 
     @Test
-    void tallTooltipsShrink() {
-        assertEquals(1f, TooltipFit.scaleToFit(100, 240, 0.5f));
-        float s = TooltipFit.scaleToFit(400, 240, 0.5f);
-        assertTrue(s < 1f && 400 * s <= 240 - 8);
-        // Never smaller than readable, even if the tooltip then runs off the bottom.
-        assertEquals(0.5f, TooltipFit.scaleToFit(2000, 240, 0.5f));
-        assertEquals(1f, TooltipFit.minScale(1)); // at GUI scale 1 there is nothing to spare
-        assertEquals(0.5f, TooltipFit.minScale(4));
-    }
-
-    @Test
     void blinkOnlyInTheLastTwentySeconds() {
         assertEquals(-1, DespawnBlink.remaining(-32768));
         assertEquals(6000, DespawnBlink.remaining(0));
-        for (float t = 0; t < 100; t += 0.5f) {
-            assertTrue(DespawnBlink.visible(401, t));
-            assertTrue(DespawnBlink.visible(-1, t));
+        for (float t = 400.5f; t < 6000; t += 7.3f) assertTrue(DespawnBlink.visible(t));
+        assertTrue(DespawnBlink.visible(-1));
+    }
+
+    @Test
+    void blinkSpeedSaysHowCloseTheEndIs() {
+        assertEquals(DespawnBlink.SLOW_PERIOD, DespawnBlink.period(400));
+        assertEquals(DespawnBlink.SLOW_PERIOD, DespawnBlink.period(201));
+        assertEquals(DespawnBlink.MEDIUM_PERIOD, DespawnBlink.period(200));
+        assertEquals(DespawnBlink.MEDIUM_PERIOD, DespawnBlink.period(101));
+        assertEquals(DespawnBlink.FAST_PERIOD, DespawnBlink.period(100));
+        // count blinks (shown -> hidden) in each stretch, a twentieth of a tick at a time
+        int[] blinks = new int[3];
+        boolean was = true;
+        for (float left = 400; left >= 0; left -= 0.05f) {
+            boolean now = DespawnBlink.visible(left);
+            if (was && !now) blinks[left > 200 ? 0 : left > 100 ? 1 : 2]++;
+            was = now;
         }
-        int hidden = 0;
-        for (float t = 0; t < 100; t += 0.5f) if (!DespawnBlink.visible(100, t)) hidden++;
-        assertTrue(hidden > 40 && hidden < 120, "hidden " + hidden);
-        assertTrue(DespawnBlink.period(0) < DespawnBlink.period(400));
+        assertEquals(10, blinks[0], "once a second for 10 seconds");
+        assertEquals(10, blinks[1], "twice a second for 5 seconds");
+        assertEquals(25, blinks[2], "five times a second for 5 seconds");
+        // every speed starts on a fresh blink: shown right as it begins
+        assertTrue(DespawnBlink.visible(200f) && DespawnBlink.visible(199.9f));
+        assertTrue(DespawnBlink.visible(100f) && DespawnBlink.visible(99.9f));
     }
 
     @Test
@@ -150,6 +158,22 @@ class CoreTest {
         assertEquals(0.3F, ChargeMeter.lower(Float.NaN, 0.3F));
         assertEquals(0.2F, ChargeMeter.lower(0.2F, 0.3F));
         assertTrue(Float.isNaN(ChargeMeter.lower(Float.NaN, Float.NaN)));
+    }
+
+    @Test
+    void tooltipPagesFillAndRepeatTheName() {
+        int[] tall = new int[61];
+        java.util.Arrays.fill(tall, 10);
+        // the name is line 0; 60 lines of 10 below it, 200 of room a page: 20 lines a page
+        assertEquals(java.util.List.of(1, 21, 41), TooltipPages.starts(tall, 1, 200));
+        // a line taller than the room still gets its own page
+        assertEquals(java.util.List.of(1, 2, 3), TooltipPages.starts(new int[]{10, 10, 500, 10}, 1, 100));
+        // nothing below the name: one page
+        assertEquals(java.util.List.of(1), TooltipPages.starts(new int[]{10}, 1, 100));
+        assertEquals(0, TooltipPages.step(0, -1, 3));
+        assertEquals(2, TooltipPages.step(2, 1, 3));
+        assertEquals(1, TooltipPages.step(0, 1, 3));
+        assertEquals(0, TooltipPages.step(5, 0, 0));
     }
 
     @Test
@@ -195,5 +219,29 @@ class CoreTest {
         float half = ScreenEnter.progress(ScreenEnter.SECONDS / 2);
         assertTrue(half > 0.5F && half < 1F, "eases out: past halfway at half time, got " + half);
         assertTrue(ScreenEnter.done(ScreenEnter.SECONDS));
+    }
+
+    @Test
+    void longTitlesScrollBackAndForth() {
+        // A line that fits never moves.
+        assertEquals(0, TextScroll.offset(100, 120, 3.0, 20), 1e-9);
+        // 40 units too wide at 20 a second: rest, slide for 2 s, rest, slide back.
+        assertEquals(0, TextScroll.offset(140, 100, 0.5, 20), 1e-9);
+        assertEquals(20, TextScroll.offset(140, 100, TextScroll.PAUSE + 1.0, 20), 1e-9);
+        assertEquals(40, TextScroll.offset(140, 100, TextScroll.PAUSE + 2.0 + 0.1, 20), 1e-9);
+        assertEquals(20, TextScroll.offset(140, 100, 2 * TextScroll.PAUSE + 3.0, 20), 1e-9);
+        double cycle = 2 * (TextScroll.PAUSE + 2.0);
+        assertEquals(0, TextScroll.offset(140, 100, cycle + 0.1, 20), 1e-9);
+        // Never past either end.
+        for (double t = 0; t < 20; t += 0.05) {
+            double o = TextScroll.offset(140, 100, t, 20);
+            assertTrue(o >= 0 && o <= 40, "offset " + o + " at " + t);
+        }
+        // Fast enough to show the whole line once while the title is up, never slower than readable.
+        double speed = TextScroll.speed(300, 100, 4f, 4.0);
+        assertTrue((300 - 100) / speed <= 4.0 - 2 * TextScroll.PAUSE + 1e-9);
+        assertEquals(TextScroll.MIN_SPEED / 4f, TextScroll.speed(101, 100, 4f, 4.0), 1e-6);
+        // A 4x title on a 480-wide screen has (480 - 16) / 4 = 116 units of room.
+        assertEquals(116, TextScroll.room(480, 4f));
     }
 }

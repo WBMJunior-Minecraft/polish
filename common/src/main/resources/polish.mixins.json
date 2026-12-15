@@ -11,6 +11,8 @@
     "fixes.trim_one_line.ArmorTrimMixin",
     "fixes.tooltip_fit.ClientTextTooltipAccessor",
     "fixes.tooltip_fit.GuiGraphicsExtractorMixin",
+    "fixes.tooltip_fit.KeyboardHandlerMixin",
+    "fixes.title_scroll.HudMixin",
     "info.despawn_blink.ItemEntityRenderStateMixin",
     "info.despawn_blink.ItemEntityRendererMixin",
     "info.durability_warning.HudMixin",
@@ -22,6 +24,8 @@
     "anim.item_slide.SlotWidgetMixin",
     "comfort.chat_history.ChatComponentAccessor",
     "comfort.chat_history.ChatComponentMixin",
+    "comfort.mouse_tweaks.AbstractContainerScreenMixin",
+    "comfort.mouse_tweaks.MouseHandlerMixin",
     "comfort.chat_history.HudMixin"
   ],
   "server": [],

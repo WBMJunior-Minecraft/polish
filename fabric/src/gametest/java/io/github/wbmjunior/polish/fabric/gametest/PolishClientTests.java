@@ -15,6 +15,8 @@ import io.github.wbmjunior.polish.feature.HotbarSlide;
 import io.github.wbmjunior.polish.feature.ItemGaps;
 import io.github.wbmjunior.polish.feature.ScreenOpen;
 import io.github.wbmjunior.polish.feature.ItemSlide;
+import io.github.wbmjunior.polish.feature.MouseTweaks;
+import io.github.wbmjunior.polish.feature.TitleScroller;
 import net.minecraft.world.inventory.ContainerInput;
 import io.github.wbmjunior.polish.feature.TrimOneLine;
 import io.github.wbmjunior.polish.mixin.comfort.chat_history.ChatComponentAccessor;
@@ -23,6 +25,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.Screen;
@@ -76,7 +80,10 @@ public class PolishClientTests implements FabricClientGameTest {
             new Named("chargeIndicatorFills", PolishClientTests::chargeIndicator, true),
             new Named("screensEaseIn", PolishClientTests::screenOpen, true),
             new Named("itemsSlideBetweenSlots", PolishClientTests::itemSlide, true),
-            new Named("chatKeptOnLeaving", PolishClientTests::chatHistory, true)
+            new Named("chatKeptOnLeaving", PolishClientTests::chatHistory, true),
+            new Named("scrollMovesOneItem", PolishClientTests::mouseScroll, true),
+            new Named("shiftDragMovesStacks", PolishClientTests::shiftDrag, true),
+            new Named("longTitlesScroll", PolishClientTests::titleScroll, true)
     );
 
     @Override
@@ -197,8 +204,20 @@ public class PolishClientTests implements FabricClientGameTest {
         context.setScreen(() -> new TooltipScreen(tall, w / 2, h / 2));
         context.waitTicks(3);
         context.takeScreenshot("polish-tooltip-tall");
-        float scale = context.computeOnClient(c -> TooltipFitter.lastScale());
-        check(scale < 1f && scale >= 0.25f, "tall tooltip scale " + scale);
+        int pages = context.computeOnClient(c -> TooltipFitter.pages());
+        int shownLines = context.computeOnClient(c -> TooltipFitter.lastLines());
+        context.getInput().pressKey(InputConstants.KEY_RIGHT);
+        context.waitTicks(3);
+        context.takeScreenshot("polish-tooltip-page-2");
+        int afterRight = context.computeOnClient(c -> TooltipFitter.page());
+        context.getInput().pressKey(InputConstants.KEY_LEFT);
+        context.getInput().pressKey(InputConstants.KEY_LEFT);
+        context.waitTicks(3);
+        int afterLeft = context.computeOnClient(c -> TooltipFitter.page());
+        check(pages >= 2, "tall tooltip has " + pages + " pages");
+        check(shownLines < 60 && shownLines * 10 <= h, "a page shows " + shownLines + " lines on a screen " + h + " tall");
+        check(afterRight == 1, "the right arrow went to page " + (afterRight + 1));
+        check(afterLeft == 0, "the left arrow went to page " + (afterLeft + 1) + ", and should stop at the first");
         context.setScreen(() -> null);
         context.waitTicks(2);
     }
@@ -448,6 +467,120 @@ public class PolishClientTests implements FabricClientGameTest {
         check(left.getFirst().content().getString().equals("Left the world"), "newest line was " + left.getFirst().content().getString());
         check(!left.get(1).content().getString().equals("Left the world"), "the marker was added twice");
         check(ChatHistory.KEPT == 1000, "limit changed");
+    }
+
+    /** Moves the real mouse over a slot of the open inventory screen (menu slot index). */
+    private static void hover(ClientGameTestContext context, int slotIndex) {
+        double[] at = context.computeOnClient(c -> {
+            InventoryScreen screen = (InventoryScreen) c.gui.screen();
+            var slot = screen.getMenu().slots.get(slotIndex);
+            int left = (screen.width - 176) / 2, top = (screen.height - 166) / 2;
+            double scale = c.getWindow().getGuiScale();
+            return new double[] {(left + slot.x + 8) * scale, (top + slot.y + 8) * scale};
+        });
+        context.getInput().setCursorPos(at[0], at[1]);
+        context.waitTicks(2);
+    }
+
+    private static int count(ClientGameTestContext context, int slotIndex) {
+        return context.computeOnClient(c -> c.player.inventoryMenu.slots.get(slotIndex).getItem().getCount());
+    }
+
+    private static int diamondsIn(ClientGameTestContext context, int from, int to) {
+        return context.computeOnClient(c -> {
+            int n = 0;
+            for (int i = from; i < to; i++) {
+                ItemStack st = c.player.inventoryMenu.slots.get(i).getItem();
+                if (st.is(Items.DIAMOND)) n += st.getCount();
+            }
+            return n;
+        });
+    }
+
+    static void mouseScroll(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("give @p minecraft:diamond 5");
+        context.waitTicks(3);
+        context.runOnClient(c -> c.gui.setScreen(new InventoryScreen(c.player)));
+        context.waitTicks(20);
+        hover(context, 36); // first hotbar slot
+        context.getInput().scroll(-1);
+        context.waitTicks(5);
+        int hotbarAfterPush = count(context, 36), mainAfterPush = diamondsIn(context, 9, 36);
+        context.getInput().scroll(1);
+        context.waitTicks(5);
+        int hotbarAfterPull = count(context, 36), mainAfterPull = diamondsIn(context, 9, 36);
+        context.setScreen(() -> null);
+        context.waitTicks(5);
+        int serverHotbar = world.getServer().computeOnServer(
+                server -> server.getPlayerList().getPlayers().getFirst().getInventory().getItem(0).getCount());
+        world.getServer().runCommand("clear @p");
+        check(hotbarAfterPush == 4 && mainAfterPush == 1,
+                "scrolling down left " + hotbarAfterPush + " in the hotbar and " + mainAfterPush + " above, expected 4 and 1");
+        check(hotbarAfterPull == 5 && mainAfterPull == 0,
+                "scrolling up left " + hotbarAfterPull + " in the hotbar and " + mainAfterPull + " above, expected 5 and 0");
+        check(serverHotbar == 5, "the server saw " + serverHotbar + " diamonds in the hotbar, expected 5");
+    }
+
+    private static MouseButtonEvent mouse(Minecraft c, MouseButtonInfo button) {
+        return new MouseButtonEvent(c.mouseHandler.getScaledXPos(c.getWindow()), c.mouseHandler.getScaledYPos(c.getWindow()), button);
+    }
+
+    static void shiftDrag(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("item replace entity @p hotbar.0 with minecraft:diamond 3");
+        world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:emerald 4");
+        world.getServer().runCommand("item replace entity @p hotbar.2 with minecraft:gold_ingot 5");
+        context.waitTicks(3);
+        context.runOnClient(c -> c.gui.setScreen(new InventoryScreen(c.player)));
+        context.waitTicks(20);
+        int before = context.computeOnClient(c -> MouseTweaks.movesSoFar());
+        // The test input sends no Shift with mouse buttons, so the screen gets the same events a
+        // real Shift press and drag would give it, while the real cursor moves across the slots.
+        MouseButtonInfo shiftLeft = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 1);
+        hover(context, 36);
+        context.runOnClient(c -> c.gui.screen().mouseClicked(mouse(c, shiftLeft), false));
+        context.waitTicks(2);
+        hover(context, 37);
+        context.runOnClient(c -> c.gui.screen().mouseDragged(mouse(c, shiftLeft), 18, 0));
+        context.waitTicks(2);
+        hover(context, 38);
+        context.runOnClient(c -> c.gui.screen().mouseDragged(mouse(c, shiftLeft), 18, 0));
+        context.waitTicks(2);
+        context.runOnClient(c -> c.gui.screen().mouseReleased(mouse(c, shiftLeft)));
+        context.waitTicks(5);
+        int left = context.computeOnClient(c -> {
+            int n = 0;
+            for (int i = 36; i < 39; i++) n += c.player.inventoryMenu.slots.get(i).getItem().getCount();
+            return n;
+        });
+        int above = context.computeOnClient(c -> {
+            int n = 0;
+            for (int i = 9; i < 36; i++) n += c.player.inventoryMenu.slots.get(i).getItem().getCount();
+            return n;
+        });
+        int moves = context.computeOnClient(c -> MouseTweaks.movesSoFar()) - before;
+        context.setScreen(() -> null);
+        context.waitTicks(2);
+        world.getServer().runCommand("clear @p");
+        check(left == 0 && above == 12, "after the drag " + left + " items stayed in the hotbar and " + above + " moved up, expected 0 and 12");
+        check(moves == 2, "the drag moved " + moves + " slots itself, expected 2 (the first is vanilla's shift-click)");
+    }
+
+    static void titleScroll(ClientGameTestContext context, TestSingleplayerContext world) {
+        context.runOnClient(c -> {
+            c.gui.hud.setTimes(10, 100, 10);
+            c.gui.hud.setTitle(Component.literal("This title is far too wide to fit on the screen at once"));
+        });
+        context.waitTicks(15);
+        int early = context.computeOnClient(c -> TitleScroller.lastShift());
+        context.takeScreenshot("polish-title-start");
+        context.waitTicks(45);
+        int later = context.computeOnClient(c -> TitleScroller.lastShift());
+        context.takeScreenshot("polish-title-scrolled");
+        context.runOnClient(c -> { c.gui.hud.clearTitles(); c.gui.hud.resetTitleTimes(); });
+        context.waitTicks(2);
+        check(later > early, "the long title did not scroll (moved " + early + " then " + later + ")");
     }
 
     /** [sky only in on, sky only in off]: pixels where the sky shows in one picture but item in the other. */

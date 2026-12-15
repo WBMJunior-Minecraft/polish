@@ -7,9 +7,9 @@ import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(ItemEntityRenderState.class)
 abstract class ItemEntityRenderStateMixin implements DespawnBlinker.State {
-    @Unique private int polish$remaining = -1;
+    @Unique private float polish$remaining = -1;
 
-    @Override public int polish$remaining() { return polish$remaining; }
+    @Override public float polish$remaining() { return polish$remaining; }
 
-    @Override public void polish$setRemaining(int ticks) { polish$remaining = ticks; }
+    @Override public void polish$setRemaining(float ticks) { polish$remaining = ticks; }
 }
