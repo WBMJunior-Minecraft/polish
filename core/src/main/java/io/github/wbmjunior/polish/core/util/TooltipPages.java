@@ -30,6 +30,15 @@ public final class TooltipPages {
         return starts;
     }
 
+    /** Seconds each page shows before the tooltip turns to the next one by itself. */
+    public static final double AUTO_SECONDS = 3.0;
+
+    /** The page a tooltip turns to by itself: the next one, and the first again after the last. */
+    public static int next(int page, int pages) {
+        if (pages <= 0) return 0;
+        return Math.floorMod(page + 1, pages);
+    }
+
     /** The page to show after a step of {@code step} pages, kept within the tooltip. */
     public static int step(int page, int step, int pages) {
         if (pages <= 0) return 0;

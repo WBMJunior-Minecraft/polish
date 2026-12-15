@@ -6,7 +6,7 @@ Vanilla, polished. Polish is a client-side mod for Minecraft 26.4 (Fabric and Ne
 
 **Fixes**
 - **Item model seams:** closes the see-through cracks along the edges of flat item models, like tools and swords. 26.4 still has them.
-- **Tooltips fit the screen:** long tooltip lines wrap to the room that's left, and a tooltip taller than the screen splits into pages. The item's name stays at the top of every page; flip pages with the left and right arrow keys while hovering, and the yellow arrows at the bottom show which way there's more.
+- **Tooltips fit the screen:** long tooltip lines wrap to the room that's left, and a tooltip taller than the screen splits into pages. The item's name stays at the top of every page; pages turn by themselves every 3 seconds while you hover, and you can flip them yourself with Shift+scroll (or Page Up and Page Down). The yellow arrows at the bottom show which way there's more.
 - **Long titles scroll:** a title, subtitle or action bar message too wide for the screen scrolls back and forth inside the screen, so you can read all of it, fast enough to show the whole line before it fades.
 - **Armor trims on one line:** a trim takes one tooltip line, like "Coast Armor Trim (Gold Material)", instead of three.
 

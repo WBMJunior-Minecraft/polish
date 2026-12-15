@@ -47,7 +47,7 @@ Status: **1** = first batch (building now), **2** = next, **3** = later.
 | Module | What it does | Steps aside for | Status |
 |---|---|---|---|
 | fixes.item_gaps | Closes the see-through seams along the edges of flat item models (tools, swords, sticks) in hand and on the ground. Checked first that 26.4 still shows the gaps. | modelfix, nogapsinyoitems | 1 |
-| fixes.tooltip_fit | Tooltips never run off the screen: long lines wrap to the room that's left, and a tooltip taller than the screen splits into pages, flipped with the left and right arrow keys, the name repeated on top and "◀ Page 2 of 3 ▶" at the bottom. Pages replaced shrinking in 0.3 at Wesley's word. | tooltipfix, itamio_tooltipfix | 1 |
+| fixes.tooltip_fit | Tooltips never run off the screen: long lines wrap to the room that's left, and a tooltip taller than the screen splits into pages, turning every 3 s by themselves and flipped with Shift+scroll or Page Up/Page Down (0.4.1; the arrow keys clashed with slot control), the name repeated on top and "◀ Page 2 of 3 ▶" at the bottom. Pages replaced shrinking in 0.3 at Wesley's word. | tooltipfix, itamio_tooltipfix | 1 |
 | fixes.title_scroll | Titles, subtitles and action bar lines wider than the screen scroll back and forth inside it: rest 0.8 s, slide, rest, slide back. Fast enough to show the whole line once before the title fades, never slower than 40 screen pixels a second. From Wesley's /announce note (Dec 15). | none found | 0.3, extended 0.4, built |
 | fixes.trim_one_line | Armor trim shows as one line ("Coast Armor Trim (Gold Material)") instead of three. | better-trim-tooltips, bettertrimtooltips, bettertrimtooltips263 | 2, built |
 
@@ -143,3 +143,13 @@ From his round 2 notes: big title text scrolled too fast to read (it was sped up
 server's display time). Scrolling is now capped at about six letters and 120 screen pixels a
 second, and a long title or action bar line stays up (up to 20 s more) until its end has shown
 once. Credits now read WBMJunior (his word, Dec 15); the LICENSE copyright keeps his legal name.
+
+## 0.4.1 (Dec 15)
+
+Wesley's round 2 note: the arrow keys also move between slots, so tooltip pages needed another
+input. His picks (all three): Shift+scroll flips pages (plain and Ctrl scroll stay mouse tweaks;
+sideways scroll counts too, for systems that turn Shift+wheel sideways), pages turn by themselves
+every 3 s while hovered (a manual flip restarts the 3 s), and Page Up/Page Down as a backup for
+people who have trouble scrolling. Fixed along the way: on NeoForge, item tooltips go through
+NeoForge's own tooltip method (which also takes the item), so they were never wrapped or paged
+there; a NeoForge-only mixin now hooks it. Fabric: 22 in-game checks pass; NeoForge checked by hand.

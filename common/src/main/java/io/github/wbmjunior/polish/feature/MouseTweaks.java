@@ -182,6 +182,7 @@ public final class MouseTweaks {
 
     /** Called for each notch of the wheel, with Ctrl's state. Returns true when it used the scroll. */
     public static boolean onScroll(AbstractContainerScreen<?> screen, double amount, boolean ctrl) {
+        if (Minecraft.getInstance().hasShiftDown()) return false; // Shift+scroll flips tooltip pages
         if (!active(screen) || amount == 0) return false;
         SlotWidget widget = ((Hovered) screen).polish$hoveredSlot();
         Slot hovered = widget == null ? null : widget.slot();

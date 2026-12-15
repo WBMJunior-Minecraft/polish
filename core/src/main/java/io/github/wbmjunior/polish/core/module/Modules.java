@@ -15,7 +15,7 @@ public final class Modules {
                     Set.of("better-trim-tooltips", "bettertrimtooltips", "bettertrimtooltips263"),
                     "Armor trims take one tooltip line instead of three: the pattern and its material together."),
             new PolishModule("fixes.tooltip_fit", true, Set.of("tooltipfix", "itamio_tooltipfix"),
-                    "Keeps tooltips on the screen: long lines wrap, and a tooltip taller than the screen splits into pages you flip with the arrow keys."),
+                    "Keeps tooltips on the screen: long lines wrap, and a tooltip taller than the screen splits into pages that turn by themselves, or flip with Shift+scroll or Page Up/Down."),
             new PolishModule("info.despawn_blink", true,
                     Set.of("cleardespawn", "itamio_cleardespawn", "clear-despawn-reworked"),
                     "Dropped items blink in their last 20 seconds: slowly, then faster, then fast, so you can tell how close they are to vanishing."),

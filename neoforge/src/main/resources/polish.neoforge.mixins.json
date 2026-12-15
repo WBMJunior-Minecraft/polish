@@ -6,7 +6,8 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [],
   "client": [
-    "fixes.item_gaps.NeoForgeItemModelGeneratorMixin"
+    "fixes.item_gaps.NeoForgeItemModelGeneratorMixin",
+    "fixes.tooltip_fit.NeoForgeGuiGraphicsExtractorMixin"
   ],
   "server": [],
   "injectors": {
