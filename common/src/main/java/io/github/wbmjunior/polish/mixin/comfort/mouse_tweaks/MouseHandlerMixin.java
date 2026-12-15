@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** The wheel over a stack moves one item at a time, before the screen sees the scroll. */
+/** The wheel over a stack moves items before the screen sees the scroll; moves carry drop-key drags. */
 @Mixin(MouseHandler.class)
 abstract class MouseHandlerMixin {
     @WrapOperation(method = "onScroll", at = @At(value = "INVOKE",
@@ -17,5 +17,12 @@ abstract class MouseHandlerMixin {
     private boolean polish$wheelMoves(Screen screen, double x, double y, double sx, double sy, Operation<Boolean> original) {
         if (screen instanceof AbstractContainerScreen<?> container && MouseTweaks.onScroll(container, sy)) return true;
         return original.call(screen, x, y, sx, sy);
+    }
+
+    @WrapOperation(method = "handleAccumulatedMovement", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/screens/Screen;mouseMoved(DD)V"))
+    private void polish$moved(Screen screen, double x, double y, Operation<Void> original) {
+        original.call(screen, x, y);
+        if (screen instanceof AbstractContainerScreen<?> container) MouseTweaks.onMove(container);
     }
 }

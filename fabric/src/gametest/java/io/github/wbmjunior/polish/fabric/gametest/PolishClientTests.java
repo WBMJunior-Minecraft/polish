@@ -25,12 +25,20 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.MerchantScreen;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.item.trading.ItemCost;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -83,7 +91,11 @@ public class PolishClientTests implements FabricClientGameTest {
             new Named("chatKeptOnLeaving", PolishClientTests::chatHistory, true),
             new Named("scrollMovesOneItem", PolishClientTests::mouseScroll, true),
             new Named("shiftDragMovesStacks", PolishClientTests::shiftDrag, true),
-            new Named("longTitlesScroll", PolishClientTests::titleScroll, true)
+            new Named("longTitlesScroll", PolishClientTests::titleScroll, true),
+            new Named("collectDragGathers", PolishClientTests::collectDrag, true),
+            new Named("ctrlScrollMovesAll", PolishClientTests::ctrlScroll, true),
+            new Named("dropKeyDragDrops", PolishClientTests::dropDrag, true),
+            new Named("shiftClickTradeRepeats", PolishClientTests::tradeRepeat, true)
     );
 
     @Override
@@ -582,6 +594,164 @@ public class PolishClientTests implements FabricClientGameTest {
         context.waitTicks(2);
         check(later > early, "the long title did not scroll (moved " + early + " then " + later + ")");
     }
+
+    private static int[] counts(ClientGameTestContext context, int from, int to) {
+        return context.computeOnClient(c -> {
+            int[] n = new int[to - from];
+            for (int i = from; i < to; i++) n[i - from] = c.player.inventoryMenu.slots.get(i).getItem().getCount();
+            return n;
+        });
+    }
+
+    private static void openInventory(ClientGameTestContext context) {
+        context.runOnClient(c -> c.gui.setScreen(new InventoryScreen(c.player)));
+        context.waitTicks(20);
+    }
+
+    private static void closeAndClear(ClientGameTestContext context, TestSingleplayerContext world) {
+        context.setScreen(() -> null);
+        context.waitTicks(3);
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("kill @e[type=item]");
+        context.waitTicks(2);
+    }
+
+    static void collectDrag(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("item replace entity @p hotbar.0 with minecraft:diamond 10");
+        world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:diamond 20");
+        world.getServer().runCommand("item replace entity @p hotbar.2 with minecraft:diamond 5");
+        world.getServer().runCommand("item replace entity @p inventory.0 with minecraft:diamond 60");
+        context.waitTicks(3);
+        openInventory(context);
+        // Pick up the first stack, then press on the second and drag across the third and the big one.
+        context.runOnClient(c -> c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId, 36, 0,
+                ContainerInput.PICKUP, c.player));
+        context.waitTicks(2);
+        MouseButtonInfo left = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0);
+        hover(context, 37);
+        context.runOnClient(c -> c.gui.screen().mouseClicked(mouse(c, left), false));
+        context.waitTicks(2);
+        hover(context, 38);
+        context.runOnClient(c -> c.gui.screen().mouseDragged(mouse(c, left), 18, 0));
+        hover(context, 9);
+        context.runOnClient(c -> c.gui.screen().mouseDragged(mouse(c, left), 0, -50));
+        context.runOnClient(c -> c.gui.screen().mouseReleased(mouse(c, left)));
+        context.waitTicks(3);
+        int cursor = context.computeOnClient(c -> c.player.inventoryMenu.getCarried().getCount());
+        int[] hotbar = counts(context, 36, 39);
+        int big = counts(context, 9, 10)[0];
+        closeAndClear(context, world);
+        check(cursor == 35, "the cursor held " + cursor + " diamonds after the collect drag, expected 35");
+        check(hotbar[1] == 0 && hotbar[2] == 0, "the stacks passed were left with " + hotbar[1] + " and " + hotbar[2]);
+        check(big == 60, "the stack of 60 that would not fit was changed to " + big);
+    }
+
+    static void ctrlScroll(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("item replace entity @p hotbar.0 with minecraft:diamond 10");
+        world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:diamond 20");
+        world.getServer().runCommand("item replace entity @p hotbar.2 with minecraft:emerald 7");
+        world.getServer().runCommand("item replace entity @p inventory.0 with minecraft:diamond 5");
+        context.waitTicks(3);
+        openInventory(context);
+        // The test input sends no Ctrl, so the wheel's Ctrl state is passed in directly.
+        // Scroll up over the 5 upstairs: every diamond in the hotbar comes up to join them.
+        hover(context, 9);
+        boolean pulled = context.computeOnClient(c -> MouseTweaks.onScroll((InventoryScreen) c.gui.screen(), 1, true));
+        context.waitTicks(3);
+        int hotbarAfterPull = diamondsIn(context, 36, 45), mainAfterPull = diamondsIn(context, 9, 36);
+        // Scroll down over them: every diamond upstairs goes down to the hotbar.
+        hover(context, 9);
+        boolean pushed = context.computeOnClient(c -> MouseTweaks.onScroll((InventoryScreen) c.gui.screen(), -1, true));
+        context.waitTicks(3);
+        int hotbarAfterPush = diamondsIn(context, 36, 45), mainAfterPush = diamondsIn(context, 9, 36);
+        int emeralds = counts(context, 38, 39)[0];
+        closeAndClear(context, world);
+        check(pulled && hotbarAfterPull == 0 && mainAfterPull == 35,
+                "Ctrl+scroll up left " + hotbarAfterPull + " diamonds in the hotbar and " + mainAfterPull + " above, expected 0 and 35");
+        check(pushed && hotbarAfterPush == 35 && mainAfterPush == 0,
+                "Ctrl+scroll down left " + hotbarAfterPush + " in the hotbar and " + mainAfterPush + " above, expected 35 and 0");
+        check(emeralds == 7, "Ctrl+scroll moved the emeralds too");
+    }
+
+    static void dropDrag(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("item replace entity @p hotbar.0 with minecraft:dirt 3");
+        world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:dirt 3");
+        world.getServer().runCommand("item replace entity @p hotbar.2 with minecraft:dirt 3");
+        context.waitTicks(3);
+        openInventory(context);
+        hover(context, 36);
+        context.getInput().holdKey(o -> o.keyDrop);
+        context.waitTicks(2);
+        hover(context, 37);
+        hover(context, 38);
+        // A held key repeats; once the sweep has begun, repeats must not empty the slot under the mouse.
+        context.runOnClient(mc -> {
+            int key = InputConstants.getKey(mc.options.keyDrop.saveString()).getValue();
+            for (int i = 0; i < 5; i++) mc.gui.screen().keyPressed(new KeyEvent(key, 0, 0, true));
+        });
+        context.waitTicks(2);
+        context.getInput().releaseKey(o -> o.keyDrop);
+        context.waitTicks(3);
+        hover(context, 39); // moving on after letting go drops nothing more
+        context.waitTicks(3);
+        int[] left = counts(context, 36, 39);
+        closeAndClear(context, world);
+        check(left[0] == 2 && left[1] == 2 && left[2] == 2,
+                "after the drop-key drag the slots held " + left[0] + ", " + left[1] + ", " + left[2] + ", expected 2 each");
+    }
+
+    static void tradeRepeat(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("give @p minecraft:wheat 128");
+        context.waitTicks(3);
+        world.getServer().runOnServer(server -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            Villager villager = EntityTypes.VILLAGER.create(player.level(), EntitySpawnReason.COMMAND);
+            villager.setNoAi(true);
+            villager.setPos(player.getX() + 1, player.getY(), player.getZ());
+            player.level().addFreshEntity(villager);
+            villager.getOffers().clear();
+            villager.getOffers().add(new MerchantOffer(new ItemCost(Items.WHEAT, 20), new ItemStack(Items.EMERALD), 12, 1, 0.05f));
+            villager.mobInteract(player, InteractionHand.MAIN_HAND);
+        });
+        context.waitTicks(20);
+        boolean open = context.computeOnClient(c -> c.gui.screen() instanceof MerchantScreen);
+        if (open) {
+            MouseButtonInfo shiftLeft = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 1);
+            context.runOnClient(c -> {
+                Screen screen = c.gui.screen();
+                double x = (screen.width - 276) / 2.0 + 5 + 44, y = (screen.height - 166) / 2.0 + 18 + 10;
+                screen.mouseClicked(new MouseButtonEvent(x, y, shiftLeft), false);
+                screen.mouseReleased(new MouseButtonEvent(x, y, shiftLeft));
+            });
+            context.waitTicks(10);
+            context.takeScreenshot("polish-trade-repeat");
+        }
+        int[] got = world.getServer().computeOnServer(server -> {
+            var player = server.getPlayerList().getPlayers().getFirst();
+            var inv = player.getInventory();
+            int emeralds = 0, wheat = 0;
+            // The last refill leaves the spare wheat in the trade slots, as vanilla's own refill does.
+            for (int i = 0; i < 2 && player.containerMenu.slots.size() > 2; i++) {
+                if (player.containerMenu.slots.get(i).getItem().is(Items.WHEAT)) wheat += player.containerMenu.slots.get(i).getItem().getCount();
+            }
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                if (inv.getItem(i).is(Items.EMERALD)) emeralds += inv.getItem(i).getCount();
+                if (inv.getItem(i).is(Items.WHEAT)) wheat += inv.getItem(i).getCount();
+            }
+            return new int[] {emeralds, wheat};
+        });
+        context.setScreen(() -> null);
+        context.waitTicks(3);
+        world.getServer().runCommand("kill @e[type=villager]");
+        world.getServer().runCommand("clear @p");
+        check(open, "the trading screen did not open");
+        check(got[0] == 6 && got[1] == 8, "one Shift-click bought " + got[0] + " emeralds and left " + got[1] + " wheat, expected 6 and 8");
+    }
+
 
     /** [sky only in on, sky only in off]: pixels where the sky shows in one picture but item in the other. */
     static int[] seams(Path on, Path off) throws java.io.IOException {

@@ -25,7 +25,15 @@ import java.util.WeakHashMap;
  *   <li>Hold Shift and the left button and drag across slots: every stack you pass moves to the
  *   other inventory, as if you had shift-clicked each one.</li>
  *   <li>Scroll down over a stack to move one item from it to the other inventory; scroll up to
- *   pull one matching item from the other inventory into it.</li>
+ *   pull one matching item from the other inventory into it. With Ctrl held, the wheel moves
+ *   every matching stack at once.</li>
+ *   <li>With an item on the cursor, press on a matching stack and drag: each matching stack you
+ *   pass joins the cursor, while it has room. Starting on an empty slot still splits the
+ *   stack as in vanilla.</li>
+ *   <li>Hold the drop key and move across slots: each slot you pass drops one item, or its
+ *   whole stack with Ctrl, just as pressing the key over it would.</li>
+ *   <li>Shift-click a villager's trade to make it as many times as your items and the
+ *   villager's stock allow.</li>
  * </ul>
  * Everything is done with ordinary clicks, so it works on any server. The creative inventory is
  * left alone, since its clicks work differently.
@@ -42,10 +50,114 @@ public final class MouseTweaks {
         return Polish.on(ID) && !(screen instanceof CreativeModeInventoryScreen);
     }
 
+    /** The slot a collect drag started on, while the cursor's item matched it. */
+    private static @Nullable Slot collectFrom;
+    private static boolean collecting;
+
     /** A new press of a mouse button starts a fresh drag. */
-    public static void onPress(@Nullable Slot pressed) {
+    public static void onPress(AbstractContainerScreen<?> screen, AbstractContainerMenu menu, @Nullable Slot pressed,
+                               boolean left, boolean shift) {
         dragged.clear();
-        if (pressed != null) dragged.add(pressed);
+        collecting = false;
+        collectFrom = null;
+        if (pressed == null) return;
+        dragged.add(pressed);
+        ItemStack carried = menu.getCarried();
+        if (active(screen) && left && !shift && !carried.isEmpty() && pressed.hasItem()
+                && ItemStack.isSameItemSameComponents(pressed.getItem(), carried)) {
+            collectFrom = pressed;
+        }
+    }
+
+    /**
+     * Called as the mouse moves with the left button held and an item on the cursor. Once the
+     * mouse leaves the matching stack it was pressed on, the drag collects instead of splitting.
+     * Returns true when the drag is a collect drag, so vanilla's split stays out of it.
+     */
+    public static boolean onCollectDrag(AbstractContainerMenu menu, @Nullable Slot hovered) {
+        if (collectFrom == null) return false;
+        if (!collecting) {
+            if (hovered == null || hovered == collectFrom) return false;
+            collecting = true;
+            gather(menu, collectFrom);
+        }
+        if (hovered != null && hovered.isActive() && dragged.add(hovered)) gather(menu, hovered);
+        return true;
+    }
+
+    /** True while a collect drag runs; the release that ends it must not drop the cursor's stack. */
+    public static boolean endCollect() {
+        boolean was = collecting;
+        collecting = false;
+        collectFrom = null;
+        return was;
+    }
+
+    /** Takes {@code slot}'s stack onto the cursor when it matches and the whole of it fits. */
+    private static void gather(AbstractContainerMenu menu, Slot slot) {
+        ItemStack carried = menu.getCarried();
+        ItemStack there = slot.getItem();
+        if (carried.isEmpty() || there.isEmpty() || !ItemStack.isSameItemSameComponents(there, carried)) return;
+        if (!slot.mayPickup(Minecraft.getInstance().player) || !slot.mayPlace(carried)) return;
+        if (carried.getCount() + there.getCount() > carried.getMaxStackSize()
+                || carried.getCount() + there.getCount() > slot.getMaxStackSize(carried)) return;
+        click(menu, slot, 0, ContainerInput.PICKUP); // the cursor's items join the stack
+        if (!menu.getCarried().isEmpty()) return;
+        click(menu, slot, 0, ContainerInput.PICKUP); // and the whole stack comes up
+        moves++;
+    }
+
+    // ---- Drop key drag --------------------------------------------------------------------
+
+    private static boolean dropHeld;
+    private static int dropButton;
+    private static boolean dropSwept;
+
+    /**
+     * The drop key went down (or repeated) or came up over a slot; vanilla drops from that slot itself.
+     * Returns true when vanilla's drop should be skipped: once the mouse has swept to another slot,
+     * held-key repeats would empty each slot passed, so each slot drops once.
+     */
+    public static boolean onDropKey(@Nullable Slot hovered, boolean down, boolean ctrl) {
+        if (down && dropHeld) return dropSwept && Polish.on(ID); // a repeat of the held key
+        dropHeld = down;
+        dropButton = ctrl ? 1 : 0;
+        dropSwept = false;
+        dragged.clear();
+        if (down && hovered != null) dragged.add(hovered);
+        return false;
+    }
+
+    /** The mouse moved inside a container screen. */
+    public static void onMove(AbstractContainerScreen<?> screen) {
+        if (!dropHeld || !active(screen)) return;
+        SlotWidget widget = ((Hovered) screen).polish$hoveredSlot();
+        Slot hovered = widget == null ? null : widget.slot();
+        AbstractContainerMenu menu = screen.getMenu();
+        if (hovered == null || !hovered.isActive() || !hovered.hasItem() || !menu.getCarried().isEmpty()) return;
+        if (!dragged.add(hovered)) return;
+        click(menu, hovered, dropButton, ContainerInput.THROW);
+        dropSwept = true;
+        moves++;
+    }
+
+    // ---- Villager trades ------------------------------------------------------------------
+
+    /** Makes the trade whose inputs are in the merchant's payment slots again and again. */
+    public static int repeatTrade(net.minecraft.world.inventory.MerchantMenu menu, Runnable refill) {
+        if (!Polish.on(ID)) return 0;
+        int bought = 0;
+        for (int i = 0; i < 64; i++) {
+            Slot result = menu.slots.get(2);
+            if (!result.hasItem()) break;
+            ItemStack before = result.getItem().copy();
+            click(menu, result, 0, ContainerInput.QUICK_MOVE);
+            if (ItemStack.matches(before, result.getItem())) break; // nothing taken: no room left
+            bought++;
+            refill.run();
+        }
+        moves += bought;
+        return bought;
     }
 
     /** Called as the mouse moves with a button held. Returns true when it moved the slot under the mouse. */
@@ -65,15 +177,52 @@ public final class MouseTweaks {
 
     /** Called for each notch of the wheel. Returns true when it used the scroll. */
     public static boolean onScroll(AbstractContainerScreen<?> screen, double amount) {
+        return onScroll(screen, amount, Minecraft.getInstance().hasControlDown());
+    }
+
+    /** Called for each notch of the wheel, with Ctrl's state. Returns true when it used the scroll. */
+    public static boolean onScroll(AbstractContainerScreen<?> screen, double amount, boolean ctrl) {
         if (!active(screen) || amount == 0) return false;
         SlotWidget widget = ((Hovered) screen).polish$hoveredSlot();
         Slot hovered = widget == null ? null : widget.slot();
         AbstractContainerMenu menu = screen.getMenu();
         if (hovered == null || !hovered.isActive()) return false;
         if (!menu.getCarried().isEmpty() || !hovered.hasItem()) return false;
-        boolean moved = amount < 0 ? push(menu, hovered) : pull(menu, hovered);
+        boolean moved = ctrl ? moveAll(menu, hovered, amount < 0)
+                : amount < 0 ? push(menu, hovered) : pull(menu, hovered);
         if (moved) moves++;
         return moved;
+    }
+
+    /**
+     * Every stack matching {@code hovered}: from its side to the other ({@code away}), or from the
+     * other side to its side. Each moves as a shift-click would move it.
+     */
+    private static boolean moveAll(AbstractContainerMenu menu, Slot hovered, boolean away) {
+        ItemStack like = hovered.getItem().copy();
+        boolean any = false;
+        for (Slot s : List.copyOf(menu.slots)) {
+            if (!s.isActive() || !s.hasItem() || !ItemStack.isSameItemSameComponents(s.getItem(), like)) continue;
+            if (!s.mayPickup(Minecraft.getInstance().player)) continue;
+            boolean mySide = s == hovered || sameSide(menu, s, hovered);
+            if (away ? !mySide : !pairs(menu, s, hovered)) continue;
+            click(menu, s, 0, ContainerInput.QUICK_MOVE);
+            any = true;
+        }
+        return any;
+    }
+
+    /** Whether two slots are on the same side, the side the wheel moves items away from. */
+    static boolean sameSide(AbstractContainerMenu menu, Slot a, Slot b) {
+        Kind ka = kind(a), kb = kind(b);
+        if (ka == Kind.OTHER || kb == Kind.OTHER) return false;
+        boolean storage = hasStorage(menu);
+        java.util.function.Function<Kind, Integer> side = k -> switch (k) {
+            case HOTBAR -> storage ? 0 : 1;
+            case MAIN -> 0;
+            default -> 2;
+        };
+        return side.apply(ka).equals(side.apply(kb));
     }
 
     /** One item from {@code from} into the other inventory: pick up, drop one, put the rest back. */
