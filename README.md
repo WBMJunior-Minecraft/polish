@@ -47,6 +47,6 @@ The jars are in `fabric/build/libs` and `neoforge/build/libs`.
 
 ## Authors and license
 
-Made by Wesley and Claude. Polish is licensed under the LGPL-3.0; see [LICENSE.md](LICENSE.md).
+Made by WBMJunior and Claude. Polish is licensed under the LGPL-3.0; see [LICENSE.md](LICENSE.md).
 
 Nothing in this world is permanent, but truths like math clearly are. I hope you see the order of our universe and realize its creator is intentional. He desires a relationship with you. Jesus loves you, died for you, and lives again that you can live again free from the chains of evil. He has transformed my life, I pray He transforms yours. God bless!

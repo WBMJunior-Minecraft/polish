@@ -607,6 +607,26 @@ public class PolishClientTests implements FabricClientGameTest {
         context.runOnClient(c -> { c.gui.hud.clearTitles(); c.gui.hud.resetTitleTimes(); });
         context.waitTicks(2);
         check(later > early, "the long title did not scroll (moved " + early + " then " + later + ")");
+        // A server asking for 1.5 s: the title stays up past that, until its end has shown.
+        context.runOnClient(c -> {
+            c.gui.hud.setTimes(5, 20, 5);
+            c.gui.hud.setTitle(Component.literal("This title is far too wide to fit on the screen at once"));
+        });
+        context.waitTicks(60);
+        boolean held = context.computeOnClient(c -> hudTitle(c) != null);
+        context.runOnClient(c -> { c.gui.hud.clearTitles(); c.gui.hud.resetTitleTimes(); });
+        context.waitTicks(2);
+        check(held, "a long title asked to stay 1.5 s was gone after 3 s, before it could be read");
+    }
+
+    private static Object hudTitle(Minecraft c) {
+        try {
+            var f = c.gui.hud.getClass().getDeclaredField("title");
+            f.setAccessible(true);
+            return f.get(c.gui.hud);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("no Hud.title field", e);
+        }
     }
 
     private static int[] counts(ClientGameTestContext context, int from, int to) {
