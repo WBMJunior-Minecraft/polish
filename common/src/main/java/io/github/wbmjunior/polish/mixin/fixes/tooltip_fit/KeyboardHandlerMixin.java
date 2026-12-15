@@ -9,7 +9,7 @@ import net.minecraft.client.input.KeyEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** The arrow keys flip a paged tooltip before the screen sees them. */
+/** Page Up and Page Down flip a paged tooltip before the screen sees them. */
 @Mixin(KeyboardHandler.class)
 abstract class KeyboardHandlerMixin {
     @WrapOperation(method = "keyPress", at = @At(value = "INVOKE",

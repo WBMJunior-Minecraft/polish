@@ -174,6 +174,10 @@ class CoreTest {
         assertEquals(2, TooltipPages.step(2, 1, 3));
         assertEquals(1, TooltipPages.step(0, 1, 3));
         assertEquals(0, TooltipPages.step(5, 0, 0));
+        // Turning by itself goes round: after the last page comes the first.
+        assertEquals(1, TooltipPages.next(0, 3));
+        assertEquals(0, TooltipPages.next(2, 3));
+        assertEquals(0, TooltipPages.next(0, 0));
     }
 
     @Test

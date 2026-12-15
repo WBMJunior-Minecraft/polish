@@ -27,5 +27,6 @@
   "polish.module.fixes.title_scroll": "Long titles scroll",
   "polish.durability.low": "%s has %s uses left",
   "polish.tooltip.page": "Page %s of %s",
+  "polish.tooltip.page_hint": "Shift+scroll",
   "polish.chat_history.left": "Left the world"
 }

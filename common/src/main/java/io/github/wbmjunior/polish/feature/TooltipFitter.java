@@ -23,24 +23,44 @@ import java.util.List;
 /**
  * fixes.tooltip_fit: a tooltip too wide for the screen is wrapped onto more lines, and one too
  * tall is split into pages. Each page repeats the item's name and ends with a "Page 1 of 3" line;
- * the left and right arrow keys flip pages while the tooltip shows.
+ * the pages turn by themselves every few seconds, and Shift+scroll (or Page Up and Page Down,
+ * for anyone who has trouble scrolling) flips them by hand while the tooltip shows.
  */
 public final class TooltipFitter {
     public static final String ID = "fixes.tooltip_fit";
     /** A key press counts for the tooltip only if it was drawn this recently. */
     private static final long SHOWN_NANOS = 250_000_000L;
+    /** A paged tooltip unseen this long starts over on its first page when it shows again (long enough for slow frames). */
+    private static final long RESET_NANOS = 1_000_000_000L;
     private static boolean drawing;
     private static int lastLines = -1;
     private static String pagedKey = "";
     private static int page;
     private static int pages;
     private static long pagedDrawnNanos;
+    /** When the page now showing came up; the tooltip turns to the next page {@link TooltipPages#AUTO_SECONDS} later. */
+    private static long pageSinceNanos;
 
     private TooltipFitter() {}
+
+    /** Draws the lines Polish chose, through the loader's own tooltip method. */
+    public interface Drawer {
+        void draw(List<ClientTooltipComponent> lines, int linesBeforeExtraSpace);
+    }
 
     /** Returns true when it drew the tooltip itself, so vanilla's drawing should be skipped. */
     public static boolean fit(GuiGraphicsExtractor g, Font font, List<ClientTooltipComponent> lines, int xo, int yo,
                               ClientTooltipPositioner positioner, @Nullable Identifier style, int linesBeforeExtraSpace) {
+        return fit(g, font, lines, xo, linesBeforeExtraSpace,
+                (shown, extra) -> g.tooltip(font, shown, xo, yo, positioner, style, extra));
+    }
+
+    /**
+     * The same, drawing through {@code drawer}: NeoForge draws item tooltips through its own
+     * method that also takes the item, so the item's tooltip events still see it.
+     */
+    public static boolean fit(GuiGraphicsExtractor g, Font font, List<ClientTooltipComponent> lines, int xo,
+                              int linesBeforeExtraSpace, Drawer drawer) {
         if (drawing || !Polish.on(ID) || lines.isEmpty()) return false;
         int screenW = g.guiWidth();
         int screenH = g.guiHeight();
@@ -84,13 +104,20 @@ public final class TooltipFitter {
             List<Integer> starts = TooltipPages.starts(heights, header, Math.max(1, bodyRoom));
 
             String key = keyOf(out, header, starts.size());
-            if (!key.equals(pagedKey)) {
+            long now = System.nanoTime();
+            // A new tooltip, or the same one hovered again after a gap, opens on its first page.
+            if (!key.equals(pagedKey) || now - pagedDrawnNanos > RESET_NANOS) {
                 pagedKey = key;
                 page = 0;
+                pageSinceNanos = now;
             }
             pages = starts.size();
             page = TooltipPages.step(page, 0, pages);
-            pagedDrawnNanos = System.nanoTime();
+            if (now - pageSinceNanos >= (long) (TooltipPages.AUTO_SECONDS * 1e9)) {
+                page = TooltipPages.next(page, pages);
+                pageSinceNanos = now;
+            }
+            pagedDrawnNanos = now;
 
             int from = starts.get(page);
             int to = page + 1 < pages ? starts.get(page + 1) : out.size();
@@ -104,36 +131,61 @@ public final class TooltipFitter {
         lastLines = shown.size();
         drawing = true;
         try {
-            g.tooltip(font, shown, xo, yo, positioner, style, shownExtra);
+            drawer.draw(shown, shownExtra);
         } finally {
             drawing = false;
         }
         return true;
     }
 
+    /** Whether a paged tooltip is on screen now. */
+    private static boolean pagedShowing() {
+        return Polish.on(ID) && pages >= 2 && System.nanoTime() - pagedDrawnNanos <= SHOWN_NANOS;
+    }
+
+    /** Flips by hand, and gives the new page its full time before it turns by itself. */
+    private static void flip(int step) {
+        page = TooltipPages.step(page, step, pages);
+        pageSinceNanos = System.nanoTime();
+    }
+
     /**
-     * The left and right arrow keys flip a paged tooltip while it shows. Returns true when the
-     * key was used, so nothing else acts on it.
+     * Page Up and Page Down flip a paged tooltip while it shows (a backup for Shift+scroll).
+     * Returns true when the key was used, so nothing else acts on it.
      */
     public static boolean onKey(int key) {
-        if (!Polish.on(ID) || pages < 2 || System.nanoTime() - pagedDrawnNanos > SHOWN_NANOS) return false;
-        if (key == KEY_LEFT) page = TooltipPages.step(page, -1, pages);
-        else if (key == KEY_RIGHT) page = TooltipPages.step(page, 1, pages);
+        if (!pagedShowing()) return false;
+        if (key == KEY_PAGEUP) flip(-1);
+        else if (key == KEY_PAGEDOWN) flip(1);
         else return false;
         return true;
     }
 
-    private static final int KEY_RIGHT = com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT;
-    private static final int KEY_LEFT = com.mojang.blaze3d.platform.InputConstants.KEY_LEFT;
+    /**
+     * Shift+scroll flips a paged tooltip while it shows: up for the page before, down for the next.
+     * Sideways scrolling counts too, since some systems turn Shift+wheel into it. Returns true when
+     * the scroll was used.
+     */
+    public static boolean onScroll(double scrollX, double scrollY, boolean shift) {
+        if (!shift || !pagedShowing()) return false;
+        double amount = scrollY != 0 ? scrollY : scrollX;
+        if (amount == 0) return false;
+        flip(amount > 0 ? -1 : 1);
+        return true;
+    }
 
-    /** "< Page 2 of 3 >", with an arrow lit only where there is a page to go to. */
+    private static final int KEY_PAGEUP = com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP;
+    private static final int KEY_PAGEDOWN = com.mojang.blaze3d.platform.InputConstants.KEY_PAGEDOWN;
+
+    /** "< Page 2 of 3 >  Shift+scroll", with an arrow lit only where there is a page to go to. */
     static Component pageLine(int page, int pages) {
         Style lit = Style.EMPTY.withColor(ChatFormatting.YELLOW);
         Style dim = Style.EMPTY.withColor(ChatFormatting.DARK_GRAY);
         return Component.empty()
                 .append(Component.literal("\u25C0 ").withStyle(page > 0 ? lit : dim))
                 .append(Component.translatable("polish.tooltip.page", page + 1, pages).withStyle(ChatFormatting.GRAY))
-                .append(Component.literal(" \u25B6").withStyle(page + 1 < pages ? lit : dim));
+                .append(Component.literal(" \u25B6").withStyle(page + 1 < pages ? lit : dim))
+                .append(Component.literal("  ").append(Component.translatable("polish.tooltip.page_hint")).withStyle(dim));
     }
 
     /** Tells one tooltip from another, so a new one opens on its first page. */

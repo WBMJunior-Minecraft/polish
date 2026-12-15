@@ -20,6 +20,7 @@ import io.github.wbmjunior.polish.feature.TitleScroller;
 import net.minecraft.world.inventory.ContainerInput;
 import io.github.wbmjunior.polish.feature.TrimOneLine;
 import io.github.wbmjunior.polish.mixin.comfort.chat_history.ChatComponentAccessor;
+import io.github.wbmjunior.polish.core.util.TooltipPages;
 import io.github.wbmjunior.polish.feature.TooltipFitter;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -218,18 +219,31 @@ public class PolishClientTests implements FabricClientGameTest {
         context.takeScreenshot("polish-tooltip-tall");
         int pages = context.computeOnClient(c -> TooltipFitter.pages());
         int shownLines = context.computeOnClient(c -> TooltipFitter.lastLines());
-        context.getInput().pressKey(InputConstants.KEY_RIGHT);
+        context.getInput().pressKey(InputConstants.KEY_PAGEDOWN);
         context.waitTicks(3);
         context.takeScreenshot("polish-tooltip-page-2");
-        int afterRight = context.computeOnClient(c -> TooltipFitter.page());
-        context.getInput().pressKey(InputConstants.KEY_LEFT);
-        context.getInput().pressKey(InputConstants.KEY_LEFT);
+        int afterDown = context.computeOnClient(c -> TooltipFitter.page());
+        context.getInput().pressKey(InputConstants.KEY_PAGEUP);
+        context.getInput().pressKey(InputConstants.KEY_PAGEUP);
         context.waitTicks(3);
-        int afterLeft = context.computeOnClient(c -> TooltipFitter.page());
+        int afterUp = context.computeOnClient(c -> TooltipFitter.page());
+        // Shift+scroll (the test's input sends no Shift, so the scroll is handed over with Shift as held).
+        int afterShiftScroll = context.computeOnClient(c -> { TooltipFitter.onScroll(0, -1, true); return TooltipFitter.page(); });
+        int afterScrollBack = context.computeOnClient(c -> { TooltipFitter.onScroll(0, 1, true); return TooltipFitter.page(); });
+        int afterPlainScroll = context.computeOnClient(c -> { TooltipFitter.onScroll(0, -1, false); return TooltipFitter.page(); });
+        context.getInput().scroll(-1); // a real scroll without Shift leaves the page alone
+        context.waitTicks(3);
+        int afterRealScroll = context.computeOnClient(c -> TooltipFitter.page());
+        // Left alone, the page turns by itself after a few seconds.
+        context.waitTicks((int) (TooltipPages.AUTO_SECONDS * 20) + 15);
+        int afterWait = context.computeOnClient(c -> TooltipFitter.page());
         check(pages >= 2, "tall tooltip has " + pages + " pages");
         check(shownLines < 60 && shownLines * 10 <= h, "a page shows " + shownLines + " lines on a screen " + h + " tall");
-        check(afterRight == 1, "the right arrow went to page " + (afterRight + 1));
-        check(afterLeft == 0, "the left arrow went to page " + (afterLeft + 1) + ", and should stop at the first");
+        check(afterDown == 1, "Page Down went to page " + (afterDown + 1));
+        check(afterUp == 0, "Page Up went to page " + (afterUp + 1) + ", and should stop at the first");
+        check(afterShiftScroll == 1 && afterScrollBack == 0, "Shift+scroll went to pages " + (afterShiftScroll + 1) + " and " + (afterScrollBack + 1) + ", expected 2 and 1");
+        check(afterPlainScroll == 0 && afterRealScroll == 0, "a scroll without Shift turned the page");
+        check(afterWait == 1, "after waiting, the tooltip showed page " + (afterWait + 1) + ", expected it to turn to 2");
         context.setScreen(() -> null);
         context.waitTicks(2);
     }
