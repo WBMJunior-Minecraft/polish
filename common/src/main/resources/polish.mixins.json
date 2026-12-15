@@ -13,8 +13,6 @@
     "fixes.tooltip_fit.GuiGraphicsExtractorMixin",
     "info.despawn_blink.ItemEntityRenderStateMixin",
     "info.despawn_blink.ItemEntityRendererMixin",
-    "info.sleep_blockers.HudMixin",
-    "info.sleep_blockers.MinecraftMixin",
     "info.durability_warning.HudMixin",
     "info.charge_indicator.HudMixin",
     "anim.chat_slide.ChatComponentMixin",

@@ -11,7 +11,6 @@ Vanilla, polished. Polish is a client-side mod for Minecraft 26.4 (Fabric and Ne
 
 **Information**
 - **Despawning items blink:** dropped items blink in their last 20 seconds, faster near the end. Exact in singleplayer.
-- **Monsters blocking sleep:** when the bed says "You may not rest now", the monsters stopping you glow for 10 seconds.
 - **Low durability warning:** when a hotbar tool gets down to its last few uses, you hear a short sound, see a line above the hotbar, and its slot gets a pulsing red frame. Once per tool.
 - **Charge and cooldown indicator:** vanilla's attack indicator also fills while you draw a bow, load a crossbow or ready a trident, and while an item in your hand cools down, like an ender pearl.
 

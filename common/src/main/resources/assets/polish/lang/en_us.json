@@ -15,7 +15,6 @@
   "polish.module.fixes.item_gaps": "Item model seams",
   "polish.module.fixes.tooltip_fit": "Tooltips fit the screen",
   "polish.module.info.despawn_blink": "Despawning items blink",
-  "polish.module.info.sleep_blockers": "Show monsters blocking sleep",
   "polish.module.info.durability_warning": "Low durability warning",
   "polish.module.anim.chat_slide": "Sliding chat",
   "polish.module.anim.hotbar_slide": "Gliding hotbar selection",

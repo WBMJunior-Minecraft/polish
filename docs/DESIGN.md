@@ -55,7 +55,6 @@ Status: **1** = first batch (building now), **2** = next, **3** = later.
 | Module | What it does | Steps aside for | Status |
 |---|---|---|---|
 | info.despawn_blink | Dropped items blink in their last 20 seconds, faster as the end nears. Exact in singleplayer; elsewhere timed from when you first saw the item. | cleardespawn, itamio_cleardespawn, clear-despawn-reworked | 1 |
-| info.sleep_blockers | When the bed says "You may not rest now", the monsters that are stopping you glow for 10 seconds. | monsters_in_the_closet, monsters_in_the_closet_reborn | 1 |
 | info.durability_warning | When the tool in your hand gets down to its last few uses, a short sound, a line above the hotbar and a pulsing red frame around the slot. Once per tool, re-armed after a repair. | tooldurabilitywarning, durability-warning, low-durability-warning | 1 |
 | info.charge_indicator | The attack indicator (crosshair or hotbar, as set in vanilla options) also fills for bow draw, crossbow loading, trident wind-up and the cooldown of an item in either hand. A full charge holds the bar full until you let go. | enhanced_attack_indicator, enhanced_attack_indicator_reborn | 2, built |
 | info.armor_detail | The armor bar shows enchantment glint and trim colour on each armor point. | detail armor bar ids | 3 |
@@ -106,7 +105,7 @@ try before anything is published.
 ## Second batch (Dec 14, 23:00 CT)
 
 Wesley said "Excellent, please proceed" on the feature list. Built: trim_one_line,
-charge_indicator, screen_open, item_slide, chat_history (12 modules in all). Fabric: 15 unit tests
+charge_indicator, screen_open, item_slide, chat_history (12 modules in all; sleep_blockers removed in 0.2.2, so 11 now). Fabric: 15 unit tests
 and 15 in-game checks pass. NeoForge: checked by hand under Xvfb (trim tooltip, bow charge bar,
 inventory opening, chat kept across leaving and rejoining a world), no mixin errors. On branch
 `next-batch` of WBMJunior-Minecraft/polish.
@@ -117,3 +116,7 @@ Wesley picked **Polish** on Dec 14, after the first name, Clarity, turned out to
 id `clarity` belongs to a potion-effect HUD, and there is a Clarity shader and texture pack). The
 Modrinth slug `polish` was free on Dec 14, and no mod on GitHub declares the id `polish`.
 Mod id: `polish`. Package: `io.github.wbmjunior.polish`. Repo: WBMJunior-Minecraft/polish.
+
+## 0.2.2 (Dec 14, 18:00 CT)
+
+Wesley tried 0.2.0: everything worked. Monsters blocking sleep moved out of Polish at his word ("You can remove the feature from polish and leave it in Ask Why"), so Polish has 11 modules. Items slide between slots in place of the pop (0.2.1).
