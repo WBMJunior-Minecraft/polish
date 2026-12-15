@@ -26,6 +26,7 @@
     "comfort.chat_history.ChatComponentMixin",
     "comfort.mouse_tweaks.AbstractContainerScreenMixin",
     "comfort.mouse_tweaks.MouseHandlerMixin",
+    "comfort.mouse_tweaks.MerchantScreenMixin",
     "comfort.chat_history.HudMixin"
   ],
   "server": [],

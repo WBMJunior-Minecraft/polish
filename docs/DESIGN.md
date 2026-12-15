@@ -48,7 +48,7 @@ Status: **1** = first batch (building now), **2** = next, **3** = later.
 |---|---|---|---|
 | fixes.item_gaps | Closes the see-through seams along the edges of flat item models (tools, swords, sticks) in hand and on the ground. Checked first that 26.4 still shows the gaps. | modelfix, nogapsinyoitems | 1 |
 | fixes.tooltip_fit | Tooltips never run off the screen: long lines wrap to the room that's left, and a tooltip taller than the screen splits into pages, flipped with the left and right arrow keys, the name repeated on top and "◀ Page 2 of 3 ▶" at the bottom. Pages replaced shrinking in 0.3 at Wesley's word. | tooltipfix, itamio_tooltipfix | 1 |
-| fixes.title_scroll | Titles, subtitles and action bar lines wider than the screen scroll back and forth inside it: rest 0.8 s, slide, rest, slide back. Fast enough to show the whole line once before the title fades, never slower than 40 screen pixels a second. From Wesley's /announce note (Dec 15). | none found | 0.3, built |
+| fixes.title_scroll | Titles, subtitles and action bar lines wider than the screen scroll back and forth inside it: rest 0.8 s, slide, rest, slide back. Fast enough to show the whole line once before the title fades, never slower than 40 screen pixels a second. From Wesley's /announce note (Dec 15). | none found | 0.3, extended 0.4, built |
 | fixes.trim_one_line | Armor trim shows as one line ("Coast Armor Trim (Gold Material)") instead of three. | better-trim-tooltips, bettertrimtooltips, bettertrimtooltips263 | 2, built |
 
 ### Information (what the game knows but doesn't show)
@@ -75,7 +75,7 @@ Status: **1** = first batch (building now), **2** = next, **3** = later.
 | Module | What it does | Status |
 |---|---|---|
 | comfort.chat_history | Chat keeps 1,000 lines and 1,000 typed entries instead of 100, and leaving a world keeps them, with a gray "Left the world" marker. Steps aside for morechathistory, longerchathistory, infchathistory, chathistoryplus, dcch, chatpatches. | 2, built |
-| comfort.mouse_tweaks | Shift + left drag across slots moves each stack passed (as shift-click would); the wheel moves one item: down sends one to the other side, up pulls one matching item back. Ordinary clicks only, so any server works. Not in the creative inventory. Features picked from what Mouse Tweaks and Item Scroller offer; no code looked at or copied. Steps aside for mousetweaks, itemscroller. | 0.3, built |
+| comfort.mouse_tweaks | Shift + left drag across slots moves each stack passed (as shift-click would); the wheel moves one item: down sends one to the other side, up pulls one matching item back; Ctrl+wheel moves every matching stack on that side; left-drag starting on a matching stack with an item on the cursor collects that item from each slot passed (starting on an empty slot still spreads as in vanilla); holding the drop key while moving drops one item from each slot passed (Ctrl: whole stacks); Shift-clicking a villager trade repeats it up to 64 times. Ordinary clicks only, so any server works. Not in the creative inventory. Features picked from what Mouse Tweaks and Item Scroller offer; no code looked at or copied. Steps aside for mousetweaks, itemscroller. | 0.3, extended 0.4, built |
 
 ## What stays out
 
@@ -133,6 +133,8 @@ arrow, Shift-drag moved three stacks, a long action bar line scrolled), no mixin
 26.4 note: key codes are SDL scancodes now (left arrow is 80, right is 79, as in
 `InputConstants`), not GLFW's 263 and 262.
 
-Mouse tweak ideas not built yet, for Wesley to pick from: left-drag with an item on the
-cursor collects matching items from the slots passed; Ctrl+scroll moves every matching stack; drop key while dragging
-throws each stack passed; villager trade helpers (Shift-click a trade to fill it repeatedly).
+## 0.4.0 (Dec 15)
+
+Wesley said yes to all four extra mouse tweaks ("Yes, I love them all"): collect drag, Ctrl+scroll,
+drop-key drag and repeated villager trades, all inside comfort.mouse_tweaks. Other mods were used as
+feature examples only; no code looked at or copied. Fabric: unit tests and 22 in-game checks pass.
