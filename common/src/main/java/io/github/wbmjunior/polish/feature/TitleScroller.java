@@ -20,6 +20,8 @@ public final class TitleScroller {
     /** When each line was first drawn, so a new title starts at its beginning. */
     private static final Map<String, long[]> SEEN = new HashMap<>();
     private static int lastShift;
+    /** System.nanoTime() until which the title, and the action bar line, should stay up. */
+    private static long titleReadBy, barReadBy;
 
     private TitleScroller() {}
 
@@ -32,7 +34,7 @@ public final class TitleScroller {
      * clipped to the screen and moved along by its scroll.
      */
     public static void draw(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int color,
-                            double windowSeconds, Draw original) {
+                            double windowSeconds, boolean title, Draw original) {
         float scale = Math.abs(g.pose().m00());
         int room = TextScroll.room(g.guiWidth(), scale);
         if (!Polish.on(MODULE) || width <= room) {
@@ -48,6 +50,9 @@ public final class TitleScroller {
 
         double seconds = (now - seen[0]) / 1e9;
         double speed = TextScroll.speed(width, room, scale, windowSeconds);
+        long readBy = seen[0] + (long) (TextScroll.readSeconds(width, room, speed) * 1e9);
+        if (title) titleReadBy = Math.max(titleReadBy, readBy);
+        else barReadBy = Math.max(barReadBy, readBy);
         int shift = (int) Math.round(TextScroll.offset(width, room, seconds, speed));
         lastShift = shift;
         int left = -room / 2;
@@ -61,6 +66,22 @@ public final class TitleScroller {
         for (Iterator<long[]> it = SEEN.values().iterator(); it.hasNext(); ) {
             if (now - it.next()[1] > 5_000_000_000L) it.remove();
         }
+    }
+
+    /**
+     * Whether a scrolling title (or action bar line) has yet to show its end once.
+     * The scroll is kept to a readable pace, so a long line can need longer than the
+     * server asked it to stay; the Hud mixin holds it up until it has been read, up to 20 s.
+     */
+    public static boolean stillReading(boolean title) {
+        if (!Polish.on(MODULE)) return false;
+        return System.nanoTime() < (title ? titleReadBy : barReadBy);
+    }
+
+    /** A new title or action bar line arrived: earlier lines no longer need holding up. */
+    public static void newLine(boolean title) {
+        if (title) titleReadBy = 0;
+        else barReadBy = 0;
     }
 
     /** For tests: how far the last scrolled line was moved. */

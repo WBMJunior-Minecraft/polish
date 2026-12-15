@@ -237,10 +237,15 @@ class CoreTest {
             double o = TextScroll.offset(140, 100, t, 20);
             assertTrue(o >= 0 && o <= 40, "offset " + o + " at " + t);
         }
-        // Fast enough to show the whole line once while the title is up, never slower than readable.
-        double speed = TextScroll.speed(300, 100, 4f, 4.0);
-        assertTrue((300 - 100) / speed <= 4.0 - 2 * TextScroll.PAUSE + 1e-9);
+        // Fast enough to show the whole line once while it is up, when that is still readable.
+        double speed = TextScroll.speed(160, 100, 1f, 4.0);
+        assertTrue((160 - 100) / speed <= 4.0 - 2 * TextScroll.PAUSE + 1e-9);
         assertEquals(TextScroll.MIN_SPEED / 4f, TextScroll.speed(101, 100, 4f, 4.0), 1e-6);
+        // A long 4x title is capped at a readable pace on screen, and kept up long enough instead.
+        assertEquals(TextScroll.MAX_SCREEN_SPEED / 4f, TextScroll.speed(400, 100, 4f, 4.0), 1e-6);
+        assertEquals(TextScroll.MAX_TEXT_SPEED, TextScroll.speed(2000, 100, 1f, 3.0), 1e-6);
+        assertEquals(2 * TextScroll.PAUSE + 10.0, TextScroll.readSeconds(400, 100, 30), 1e-9);
+        assertEquals(0, TextScroll.readSeconds(90, 100, 30), 1e-9);
         // A 4x title on a 480-wide screen has (480 - 16) / 4 = 116 units of room.
         assertEquals(116, TextScroll.room(480, 4f));
     }
