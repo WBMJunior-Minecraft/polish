@@ -17,13 +17,13 @@ abstract class ItemEntityRendererMixin {
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/item/ItemEntity;Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;F)V",
             at = @At("TAIL"))
     private void polish$readAge(ItemEntity entity, ItemEntityRenderState state, float partialTicks, CallbackInfo ci) {
-        DespawnBlinker.extract(entity, (DespawnBlinker.State) state);
+        DespawnBlinker.extract(entity, (DespawnBlinker.State) state, partialTicks);
     }
 
     @Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
             at = @At("HEAD"), cancellable = true)
     private void polish$blink(ItemEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
                                CameraRenderState camera, CallbackInfo ci) {
-        if (!DespawnBlinker.shown((DespawnBlinker.State) state, state.ageInTicks)) ci.cancel();
+        if (!DespawnBlinker.shown((DespawnBlinker.State) state)) ci.cancel();
     }
 }

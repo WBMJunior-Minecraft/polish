@@ -6,11 +6,12 @@ Vanilla, polished. Polish is a client-side mod for Minecraft 26.4 (Fabric and Ne
 
 **Fixes**
 - **Item model seams:** closes the see-through cracks along the edges of flat item models, like tools and swords. 26.4 still has them.
-- **Tooltips fit the screen:** long tooltip lines wrap to the room that's left, and a tooltip taller than the screen shrinks to fit.
+- **Tooltips fit the screen:** long tooltip lines wrap to the room that's left, and a tooltip taller than the screen splits into pages. The item's name stays at the top of every page; flip pages with the left and right arrow keys while hovering, and the yellow arrows at the bottom show which way there's more.
+- **Long titles scroll:** a title, subtitle or action bar message too wide for the screen scrolls back and forth inside the screen, so you can read all of it, fast enough to show the whole line before it fades.
 - **Armor trims on one line:** a trim takes one tooltip line, like "Coast Armor Trim (Gold Material)", instead of three.
 
 **Information**
-- **Despawning items blink:** dropped items blink in their last 20 seconds, faster near the end. Exact in singleplayer.
+- **Despawning items blink:** dropped items blink in their last 20 seconds, at three steady speeds: slowly for the first 10 seconds, medium for the next 5, and fast for the last 5. Exact in singleplayer.
 - **Low durability warning:** when a hotbar tool gets down to its last few uses, you hear a short sound, see a line above the hotbar, and its slot gets a pulsing red frame. Once per tool.
 - **Charge and cooldown indicator:** vanilla's attack indicator also fills while you draw a bow, load a crossbow or ready a trident, and while an item in your hand cools down, like an ender pearl.
 
@@ -22,6 +23,7 @@ Vanilla, polished. Polish is a client-side mod for Minecraft 26.4 (Fabric and Ne
 
 **Comfort**
 - **Longer chat history:** chat keeps 1,000 lines instead of 100. Leaving a world no longer wipes it, and a gray "Left the world" line marks where you left.
+- **Mouse tweaks:** hold Shift and the left button and drag across slots, and every stack you pass moves to the other side, as if you had shift-clicked each one. Scroll down over a stack to send one item to the other side; scroll up to pull one matching item back. Works in any inventory except the creative one, on any server.
 
 ## Settings
 

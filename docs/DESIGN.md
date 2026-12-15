@@ -47,14 +47,15 @@ Status: **1** = first batch (building now), **2** = next, **3** = later.
 | Module | What it does | Steps aside for | Status |
 |---|---|---|---|
 | fixes.item_gaps | Closes the see-through seams along the edges of flat item models (tools, swords, sticks) in hand and on the ground. Checked first that 26.4 still shows the gaps. | modelfix, nogapsinyoitems | 1 |
-| fixes.tooltip_fit | Tooltips never run off the screen: long lines wrap to the room that's left, and a tooltip taller than the screen shrinks to fit. | tooltipfix, itamio_tooltipfix | 1 |
+| fixes.tooltip_fit | Tooltips never run off the screen: long lines wrap to the room that's left, and a tooltip taller than the screen splits into pages, flipped with the left and right arrow keys, the name repeated on top and "◀ Page 2 of 3 ▶" at the bottom. Pages replaced shrinking in 0.3 at Wesley's word. | tooltipfix, itamio_tooltipfix | 1 |
+| fixes.title_scroll | Titles, subtitles and action bar lines wider than the screen scroll back and forth inside it: rest 0.8 s, slide, rest, slide back. Fast enough to show the whole line once before the title fades, never slower than 40 screen pixels a second. From Wesley's /announce note (Dec 15). | none found | 0.3, built |
 | fixes.trim_one_line | Armor trim shows as one line ("Coast Armor Trim (Gold Material)") instead of three. | better-trim-tooltips, bettertrimtooltips, bettertrimtooltips263 | 2, built |
 
 ### Information (what the game knows but doesn't show)
 
 | Module | What it does | Steps aside for | Status |
 |---|---|---|---|
-| info.despawn_blink | Dropped items blink in their last 20 seconds, faster as the end nears. Exact in singleplayer; elsewhere timed from when you first saw the item. | cleardespawn, itamio_cleardespawn, clear-despawn-reworked | 1 |
+| info.despawn_blink | Dropped items blink in their last 20 seconds at three steady speeds (once a second, twice a second, five times a second for the last 5 s), each speed starting on a fresh blink. Exact in singleplayer; elsewhere timed from when you first saw the item. | cleardespawn, itamio_cleardespawn, clear-despawn-reworked | 1 |
 | info.durability_warning | When the tool in your hand gets down to its last few uses, a short sound, a line above the hotbar and a pulsing red frame around the slot. Once per tool, re-armed after a repair. | tooldurabilitywarning, durability-warning, low-durability-warning | 1 |
 | info.charge_indicator | The attack indicator (crosshair or hotbar, as set in vanilla options) also fills for bow draw, crossbow loading, trident wind-up and the cooldown of an item in either hand. A full charge holds the bar full until you let go. | enhanced_attack_indicator, enhanced_attack_indicator_reborn | 2, built |
 | info.armor_detail | The armor bar shows enchantment glint and trim colour on each armor point. | detail armor bar ids | 3 |
@@ -74,7 +75,7 @@ Status: **1** = first batch (building now), **2** = next, **3** = later.
 | Module | What it does | Status |
 |---|---|---|
 | comfort.chat_history | Chat keeps 1,000 lines and 1,000 typed entries instead of 100, and leaving a world keeps them, with a gray "Left the world" marker. Steps aside for morechathistory, longerchathistory, infchathistory, chathistoryplus, dcch, chatpatches. | 2, built |
-| comfort.tooltip_scroll | Scroll a tall tooltip with the mouse wheel instead of shrinking it. | 3 |
+| comfort.mouse_tweaks | Shift + left drag across slots moves each stack passed (as shift-click would); the wheel moves one item: down sends one to the other side, up pulls one matching item back. Ordinary clicks only, so any server works. Not in the creative inventory. Features picked from what Mouse Tweaks and Item Scroller offer; no code looked at or copied. Steps aside for mousetweaks, itemscroller. | 0.3, built |
 
 ## What stays out
 
@@ -120,3 +121,18 @@ Mod id: `polish`. Package: `io.github.wbmjunior.polish`. Repo: WBMJunior-Minecra
 ## 0.2.2 (Dec 14, 18:00 CT)
 
 Wesley tried 0.2.0: everything worked. Monsters blocking sleep moved out of Polish at his word ("You can remove the feature from polish and leave it in Ask Why"), so Polish has 11 modules. Items slide between slots in place of the pop (0.2.1).
+
+## 0.3.0 (Dec 15)
+
+Wesley's Dec 15 test notes: tall tooltips become pages flipped with the arrow keys (he disliked
+the shrinking); despawn blink in three steady speeds (it felt glitchy because the speed changed
+continuously); new mouse tweaks; new long-title scrolling. 13 modules. Fabric: unit tests and 18
+in-game checks pass. NeoForge: checked by hand under Xvfb (13 of 13 modules, scroll moved one
+arrow, Shift-drag moved three stacks, a long action bar line scrolled), no mixin errors.
+
+26.4 note: key codes are SDL scancodes now (left arrow is 80, right is 79, as in
+`InputConstants`), not GLFW's 263 and 262.
+
+Mouse tweak ideas not built yet, for Wesley to pick from: left-drag with an item on the
+cursor collects matching items from the slots passed; Ctrl+scroll moves every matching stack; drop key while dragging
+throws each stack passed; villager trade helpers (Shift-click a trade to fill it repeatedly).

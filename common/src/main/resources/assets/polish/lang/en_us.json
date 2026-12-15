@@ -23,6 +23,9 @@
   "polish.module.anim.screen_open": "Screens ease in",
   "polish.module.anim.item_slide": "Items slide between slots",
   "polish.module.comfort.chat_history": "Longer chat history",
+  "polish.module.comfort.mouse_tweaks": "Mouse tweaks for inventories",
+  "polish.module.fixes.title_scroll": "Long titles scroll",
   "polish.durability.low": "%s has %s uses left",
+  "polish.tooltip.page": "Page %s of %s",
   "polish.chat_history.left": "Left the world"
 }

@@ -12,7 +12,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * info.despawn_blink: a dropped item blinks during its last 20 seconds, faster as the end nears.
+ * info.despawn_blink: a dropped item blinks during its last 20 seconds: slowly, then faster, then
+ * fast, so the speed says how close it is to vanishing.
  *
  * <p>The client counts an item's age from when it first saw it, which is too young for an item
  * that was lying there before the player arrived. In singleplayer the true age is read from the
@@ -25,14 +26,14 @@ public final class DespawnBlinker {
 
     /** Added to ItemEntityRenderState by a mixin. */
     public interface State {
-        int polish$remaining();
+        float polish$remaining();
 
-        void polish$setRemaining(int ticks);
+        void polish$setRemaining(float ticks);
     }
 
     private DespawnBlinker() {}
 
-    public static void extract(ItemEntity item, State state) {
+    public static void extract(ItemEntity item, State state, float partialTicks) {
         if (!Polish.on(ID)) {
             state.polish$setRemaining(-1);
             return;
@@ -42,13 +43,12 @@ public final class DespawnBlinker {
             state.polish$setRemaining(-1);
             return;
         }
-        state.polish$setRemaining(DespawnBlink.remaining(age + offset(item, age)));
+        state.polish$setRemaining(Math.max(0f, DespawnBlink.remaining(age + offset(item, age)) - partialTicks));
     }
 
     /** False while the item should be hidden for a blink. */
-    public static boolean shown(State state, float ageInTicks) {
-        int remaining = state.polish$remaining();
-        return remaining < 0 || DespawnBlink.visible(remaining, ageInTicks);
+    public static boolean shown(State state) {
+        return DespawnBlink.visible(state.polish$remaining());
     }
 
     /** For the client tests: ticks left as Polish sees them, or -1. */
