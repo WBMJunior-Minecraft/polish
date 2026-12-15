@@ -7,8 +7,12 @@ package io.github.wbmjunior.polish.core.util;
 public final class TextScroll {
     /** Seconds the text rests at each end. */
     public static final double PAUSE = 0.8;
-    /** The slowest scroll, in screen pixels a second, so it stays easy to read. */
-    public static final double MIN_SPEED = 40;
+    /** The slowest scroll, in screen pixels a second, so short overflows don't crawl. */
+    public static final double MIN_SPEED = 24;
+    /** The fastest scroll on screen, in screen pixels a second: big title letters blur past this. */
+    public static final double MAX_SCREEN_SPEED = 120;
+    /** The fastest scroll in the text's own units a second, about six letters, so it can be read. */
+    public static final double MAX_TEXT_SPEED = 36;
 
     private TextScroll() {}
 
@@ -30,13 +34,24 @@ public final class TextScroll {
 
     /**
      * A speed, in the text's own units a second, that shows the whole line once within
-     * {@code windowSeconds}, and never slower than {@link #MIN_SPEED} screen pixels a second.
+     * {@code windowSeconds} when that can be done at a readable pace. Never faster than
+     * {@link #MAX_TEXT_SPEED} or {@link #MAX_SCREEN_SPEED} (the line is kept up longer
+     * instead), and never slower than {@link #MIN_SPEED} screen pixels a second.
      */
     public static double speed(int textWidth, int room, float scale, double windowSeconds) {
         int travel = Math.max(0, textWidth - room);
-        double slowest = MIN_SPEED / Math.max(0.01f, scale);
+        float s = Math.max(0.01f, scale);
+        double slowest = MIN_SPEED / s;
+        double fastest = Math.min(MAX_TEXT_SPEED, MAX_SCREEN_SPEED / s);
         double time = Math.max(0.5, windowSeconds - 2 * PAUSE);
-        return Math.max(slowest, travel / time);
+        return Math.min(fastest, Math.max(slowest, travel / time));
+    }
+
+    /** Seconds from a line's first showing until its end has shown and rested once. */
+    public static double readSeconds(int textWidth, int room, double speed) {
+        int travel = textWidth - room;
+        if (travel <= 0 || speed <= 0) return 0;
+        return 2 * PAUSE + travel / speed;
     }
 
     /** The width, in the text's own units, that fits on a screen {@code guiWidth} wide at {@code scale}. */

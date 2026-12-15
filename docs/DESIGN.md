@@ -138,3 +138,8 @@ arrow, Shift-drag moved three stacks, a long action bar line scrolled), no mixin
 Wesley said yes to all four extra mouse tweaks ("Yes, I love them all"): collect drag, Ctrl+scroll,
 drop-key drag and repeated villager trades, all inside comfort.mouse_tweaks. Other mods were used as
 feature examples only; no code looked at or copied. Fabric: unit tests and 22 in-game checks pass.
+
+From his round 2 notes: big title text scrolled too fast to read (it was sped up to fit the
+server's display time). Scrolling is now capped at about six letters and 120 screen pixels a
+second, and a long title or action bar line stays up (up to 20 s more) until its end has shown
+once. Credits now read WBMJunior (his word, Dec 15); the LICENSE copyright keeps his legal name.
