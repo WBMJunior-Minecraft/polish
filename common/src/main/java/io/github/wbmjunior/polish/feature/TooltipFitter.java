@@ -99,7 +99,7 @@ public final class TooltipFitter {
             int header = extra > 0 && extra <= 3 && extra < out.size() ? extra : 1;
             int headerHeight = 0;
             for (int i = 0; i < header; i++) headerHeight += heights[i];
-            ClientTooltipComponent footer = ClientTooltipComponent.create(pageLine(0, 2).getVisualOrderText());
+            ClientTooltipComponent footer = footer(0, 2);
             int bodyRoom = room - headerHeight - 2 - footer.getHeight(font) - 2;
             List<Integer> starts = TooltipPages.starts(heights, header, Math.max(1, bodyRoom));
 
@@ -124,7 +124,7 @@ public final class TooltipFitter {
             shown = new ArrayList<>(header + (to - from) + 1);
             shown.addAll(out.subList(0, header));
             shown.addAll(out.subList(from, to));
-            shown.add(ClientTooltipComponent.create(pageLine(page, pages).getVisualOrderText()));
+            shown.add(footer(page, pages));
             shownExtra = header;
         }
 
@@ -177,15 +177,27 @@ public final class TooltipFitter {
     private static final int KEY_PAGEUP = com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP;
     private static final int KEY_PAGEDOWN = com.mojang.blaze3d.platform.InputConstants.KEY_PAGEDOWN;
 
-    /** "< Page 2 of 3 >  Shift+scroll", with an arrow lit only where there is a page to go to. */
+    /** "< Page 2 of 3 >", with an arrow lit only where there is a page to go to. */
     static Component pageLine(int page, int pages) {
         Style lit = Style.EMPTY.withColor(ChatFormatting.YELLOW);
         Style dim = Style.EMPTY.withColor(ChatFormatting.DARK_GRAY);
         return Component.empty()
                 .append(Component.literal("\u25C0 ").withStyle(page > 0 ? lit : dim))
                 .append(Component.translatable("polish.tooltip.page", page + 1, pages).withStyle(ChatFormatting.GRAY))
-                .append(Component.literal(" \u25B6").withStyle(page + 1 < pages ? lit : dim))
-                .append(Component.literal("  ").append(Component.translatable("polish.tooltip.page_hint")).withStyle(dim));
+                .append(Component.literal(" \u25B6").withStyle(page + 1 < pages ? lit : dim));
+    }
+
+    /** The page line with the Shift key and mouse wheel drawn as icons after it. */
+    static ClientTooltipComponent footer(int page, int pages) {
+        lastFooter = new PageFooter(pageLine(page, pages), Component.translatable("polish.key.shift"));
+        return lastFooter;
+    }
+
+    private static PageFooter lastFooter;
+
+    /** For the client tests: the key the last page line showed as an icon, or null. */
+    public static String lastFooterKey() {
+        return lastFooter == null ? null : lastFooter.keyLabel().getString();
     }
 
     /** Tells one tooltip from another, so a new one opens on its first page. */

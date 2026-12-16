@@ -153,3 +153,16 @@ every 3 s while hovered (a manual flip restarts the 3 s), and Page Up/Page Down 
 people who have trouble scrolling. Fixed along the way: on NeoForge, item tooltips go through
 NeoForge's own tooltip method (which also takes the item), so they were never wrapped or paged
 there; a NeoForge-only mixin now hooks it. Fabric: 22 in-game checks pass; NeoForge checked by hand.
+
+## 0.4.2 (Dec 16)
+
+Wesley's round 3 notes: tooltip pages work; he asked for key icons instead of the "Shift+scroll"
+text (other mods used as examples only, own code). The page line now draws a small Shift key cap,
+a plus and a mouse with its wheel lit, all from plain fills so there's no texture and it follows
+the GUI scale. His item 3 (arrow keys no longer flip pages) couldn't be seen because the arrow
+moves the selection to the next slot, which is vanilla; the in-game checks now press the right
+arrow on a paged tooltip and check the page stays put.
+
+A 2.1 s stall Optimize's freeze watcher logged at world creation had Polish's screen ease-in on
+the stack, but the fills were vanilla's loading-screen chunk map: the ease-in returns at once for
+any screen that isn't an inventory or chest. Polish draws nothing on that screen.
