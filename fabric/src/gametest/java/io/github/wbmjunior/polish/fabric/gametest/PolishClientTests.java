@@ -234,6 +234,10 @@ public class PolishClientTests implements FabricClientGameTest {
         context.getInput().scroll(-1); // a real scroll without Shift leaves the page alone
         context.waitTicks(3);
         int afterRealScroll = context.computeOnClient(c -> TooltipFitter.page());
+        context.getInput().pressKey(InputConstants.KEY_RIGHT); // arrows move between slots, not pages
+        context.waitTicks(3);
+        int afterArrow = context.computeOnClient(c -> TooltipFitter.page());
+        String footerKey = context.computeOnClient(c -> TooltipFitter.lastFooterKey());
         // Left alone, the page turns by itself after a few seconds.
         context.waitTicks((int) (TooltipPages.AUTO_SECONDS * 20) + 15);
         int afterWait = context.computeOnClient(c -> TooltipFitter.page());
@@ -243,6 +247,8 @@ public class PolishClientTests implements FabricClientGameTest {
         check(afterUp == 0, "Page Up went to page " + (afterUp + 1) + ", and should stop at the first");
         check(afterShiftScroll == 1 && afterScrollBack == 0, "Shift+scroll went to pages " + (afterShiftScroll + 1) + " and " + (afterScrollBack + 1) + ", expected 2 and 1");
         check(afterPlainScroll == 0 && afterRealScroll == 0, "a scroll without Shift turned the page");
+        check(afterArrow == 0, "the right arrow turned the page to " + (afterArrow + 1));
+        check("Shift".equals(footerKey), "the page line drew the key icon " + footerKey + ", expected Shift");
         check(afterWait == 1, "after waiting, the tooltip showed page " + (afterWait + 1) + ", expected it to turn to 2");
         context.setScreen(() -> null);
         context.waitTicks(2);
