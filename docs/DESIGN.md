@@ -1,6 +1,6 @@
 # Polish: design and feature list
 
-Working draft, Dec 14, 2026. Minecraft 26.4, Fabric and NeoForge. Authors: Wesley and Claude. LGPL-3.0.
+Working draft, Dec 14, 2026. Minecraft 26.4, Fabric and NeoForge. Authors: WBMJunior and Claude. LGPL-3.0.
 
 ## What Polish is
 
@@ -166,3 +166,11 @@ arrow on a paged tooltip and check the page stays put.
 A 2.1 s stall Optimize's freeze watcher logged at world creation had Polish's screen ease-in on
 the stack, but the fills were vanilla's loading-screen chunk map: the ease-in returns at once for
 any screen that isn't an inventory or chest. Polish draws nothing on that screen.
+
+## 1.0.0 release kit (Dec 21)
+
+Round 4: both Polish checks passed (pages, and the arrow key no longer moves the page). Release
+prep: version 1.0.0, jars named polish-<loader>-26.4-1.0.0.jar, project links in both mod files,
+CHANGELOG.md and MODRINTH.md (slug polish was free on Dec 21), LICENSE copyright in his legal name,
+Wesley Myers. Fabric 22/22 checks pass; NeoForge by hand: 13/13 modules, Shift-click trade repeat
+bought 3 trades from 64 wheat. Publishing, the Modrinth project and making the repo public are his.
