@@ -1,0 +1,11 @@
+# Changelog
+
+## 1.0.0
+
+First release, for Minecraft 26.4 on Fabric and NeoForge. Client only.
+
+- **Fixes:** item model seams closed; tooltips wrap and split into pages that turn by themselves (flip with Shift+scroll or Page Up/Page Down); long titles and action bar lines scroll; armor trims on one tooltip line.
+- **Information:** despawning items blink at three steady speeds; low durability warning; the attack indicator also shows bow, crossbow and trident charge and item cooldowns.
+- **Animations:** chat lines slide in; the hotbar selection glides; inventories and chests ease in; items slide between slots.
+- **Comfort:** 1,000 lines of chat history that survive leaving a world; mouse tweaks (Shift-drag, scroll to move one item, Ctrl+scroll, collect drag, drop-key drag, Shift-click to repeat a villager trade).
+- Every feature is Auto, On or Off. Auto steps aside when another installed mod already does the same job. Settings in Mod Menu (Fabric) or the mods list (NeoForge), saved in `config/polish.properties`.
