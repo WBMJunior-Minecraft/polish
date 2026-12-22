@@ -46,6 +46,22 @@ public final class MouseTweaks {
 
     private MouseTweaks() {}
 
+    /**
+     * A result slot whose item is made from other slots, like a crafting, trading or anvil
+     * result: taking it uses up the ingredients, so sweeps and the wheel pass over it. A
+     * furnace's output and a brewing stand's bottles are finished items and stay in play.
+     */
+    static boolean makesFromInputs(Slot slot) {
+        if (slot.getSection() != Slot.Section.RESULT || slot instanceof net.minecraft.world.inventory.FurnaceResultSlot) return false;
+        return !slot.hasItem() || !slot.mayPlace(slot.getItem());
+    }
+
+    /** A stack whose wheel vanilla already uses: a bundle with items picks which one comes out. */
+    static boolean wheelBelongsToItem(ItemStack stack) {
+        return stack.is(net.minecraft.tags.ItemTags.BUNDLES)
+                && net.minecraft.world.item.BundleItem.getNumberOfItemsToShow(stack) > 0;
+    }
+
     private static boolean active(AbstractContainerScreen<?> screen) {
         return Polish.on(ID) && !(screen instanceof CreativeModeInventoryScreen);
     }
@@ -135,6 +151,7 @@ public final class MouseTweaks {
         Slot hovered = widget == null ? null : widget.slot();
         AbstractContainerMenu menu = screen.getMenu();
         if (hovered == null || !hovered.isActive() || !hovered.hasItem() || !menu.getCarried().isEmpty()) return;
+        if (makesFromInputs(hovered)) return;
         if (!dragged.add(hovered)) return;
         click(menu, hovered, dropButton, ContainerInput.THROW);
         dropSwept = true;
@@ -178,7 +195,7 @@ public final class MouseTweaks {
     public static boolean onDrag(AbstractContainerScreen<?> screen, AbstractContainerMenu menu, @Nullable Slot hovered,
                                  boolean left, boolean shift) {
         if (!active(screen) || !left || !shift || hovered == null || !hovered.isActive()) return false;
-        if (!menu.getCarried().isEmpty() || !hovered.hasItem() || !dragged.add(hovered)) return false;
+        if (!menu.getCarried().isEmpty() || !hovered.hasItem() || makesFromInputs(hovered) || !dragged.add(hovered)) return false;
         click(menu, hovered, 0, ContainerInput.QUICK_MOVE);
         moves++;
         return true;
@@ -203,6 +220,7 @@ public final class MouseTweaks {
         AbstractContainerMenu menu = screen.getMenu();
         if (hovered == null || !hovered.isActive()) return false;
         if (!menu.getCarried().isEmpty() || !hovered.hasItem()) return false;
+        if (wheelBelongsToItem(hovered.getItem()) || makesFromInputs(hovered)) return false;
         boolean moved = ctrl ? moveAll(menu, hovered, amount < 0)
                 : amount < 0 ? push(menu, hovered) : pull(menu, hovered);
         if (moved) moves++;
@@ -218,7 +236,7 @@ public final class MouseTweaks {
         boolean any = false;
         for (Slot s : List.copyOf(menu.slots)) {
             if (!s.isActive() || !s.hasItem() || !ItemStack.isSameItemSameComponents(s.getItem(), like)) continue;
-            if (!s.mayPickup(Minecraft.getInstance().player)) continue;
+            if (!s.mayPickup(Minecraft.getInstance().player) || makesFromInputs(s)) continue;
             boolean mySide = s == hovered || sameSide(menu, s, hovered);
             if (away ? !mySide : !pairs(menu, s, hovered)) continue;
             click(menu, s, 0, ContainerInput.QUICK_MOVE);

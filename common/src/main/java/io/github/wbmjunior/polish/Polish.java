@@ -38,6 +38,11 @@ public final class Polish {
         try {
             config = PolishConfig.load(configDir());
         } catch (IOException e) {
+            java.nio.file.Path aside = PolishConfig.setAside(configDir());
+            LOG.error("Could not read {}, using defaults{}", PolishConfig.FILE_NAME,
+                    aside == null ? "" : "; the old file is kept as " + aside.getFileName(), e);
+            config = PolishConfig.defaults();
+        } catch (RuntimeException e) {
             LOG.error("Could not read {}, using defaults", PolishConfig.FILE_NAME, e);
             config = PolishConfig.defaults();
         }
