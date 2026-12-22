@@ -96,7 +96,8 @@ public class PolishClientTests implements FabricClientGameTest {
             new Named("collectDragGathers", PolishClientTests::collectDrag, true),
             new Named("ctrlScrollMovesAll", PolishClientTests::ctrlScroll, true),
             new Named("dropKeyDragDrops", PolishClientTests::dropDrag, true),
-            new Named("shiftClickTradeRepeats", PolishClientTests::tradeRepeat, true)
+            new Named("shiftClickTradeRepeats", PolishClientTests::tradeRepeat, true),
+            new Named("spaceRefillsTrade", PolishClientTests::spaceRefill, true)
     );
 
     @Override
@@ -792,6 +793,86 @@ public class PolishClientTests implements FabricClientGameTest {
         check(got[0] == 6 && got[1] == 8, "one Shift-click bought " + got[0] + " emeralds and left " + got[1] + " wheat, expected 6 and 8");
     }
 
+
+    /** After a trade is taken, Space puts the payment back for the same trade, even with the trade button focused. */
+    static void spaceRefill(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("give @p minecraft:wheat 100");
+        context.waitTicks(3);
+        world.getServer().runOnServer(server -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            Villager villager = EntityTypes.VILLAGER.create(player.level(), EntitySpawnReason.COMMAND);
+            villager.setNoAi(true);
+            villager.setPos(player.getX() + 1, player.getY(), player.getZ());
+            player.level().addFreshEntity(villager);
+            villager.getOffers().clear();
+            villager.getOffers().add(new MerchantOffer(new ItemCost(Items.WHEAT, 20), new ItemStack(Items.EMERALD), 12, 1, 0.05f));
+            villager.mobInteract(player, InteractionHand.MAIN_HAND);
+        });
+        context.waitTicks(20);
+        boolean open = context.computeOnClient(c -> c.gui.screen() instanceof MerchantScreen);
+        boolean focused = false;
+        int[] slotWheat = {-1, -1};
+        boolean[] focusedSlot = {false};
+        if (open) {
+            MouseButtonInfo left = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0);
+            context.runOnClient(c -> {
+                Screen screen = c.gui.screen();
+                double x = (screen.width - 276) / 2.0 + 5 + 44, y = (screen.height - 166) / 2.0 + 18 + 10;
+                screen.mouseClicked(new MouseButtonEvent(x, y, left), false);
+                screen.mouseReleased(new MouseButtonEvent(x, y, left));
+            });
+            context.waitTicks(5);
+            // Selecting the trade fills the payment slot with one stack (64). Take three emeralds
+            // onto the cursor with plain clicks, which leaves 4 wheat: too few for another trade.
+            // The trade button now has focus, as it does after a click in play; Space must not just press it.
+            focused = context.computeOnClient(c -> c.gui.screen().getFocused() != null);
+            for (int t = 0; t < 3; t++) {
+                context.runOnClient(c -> {
+                    var menu = ((MerchantScreen) c.gui.screen()).getMenu();
+                    c.gameMode.handleContainerInput(menu.containerId, 2, 0, ContainerInput.PICKUP, c.player);
+                });
+                context.waitTicks(3);
+            }
+            slotWheat[0] = context.computeOnClient(c -> ((MerchantScreen) c.gui.screen()).getMenu().slots.get(0).getItem().getCount());
+            // In play, clicking the result focuses its slot, and vanilla clicks a focused slot when
+            // Space is let go while the cursor holds something. Set that up: 3 emeralds on the cursor.
+            focusedSlot[0] = context.computeOnClient(c -> {
+                Screen screen = c.gui.screen();
+                for (var child : screen.children()) {
+                    if (!(child instanceof net.minecraft.client.gui.components.events.ContainerEventHandler group)) continue;
+                    for (var inner : group.children()) {
+                        if (inner instanceof net.minecraft.client.gui.components.inventory.SlotWidget w && w.slot().index == 2) {
+                            group.setFocused(w);
+                            screen.setFocused(child);
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            });
+            context.getInput().pressKey(InputConstants.KEY_SPACE);
+            context.waitTicks(5);
+            slotWheat[1] = context.computeOnClient(c -> ((MerchantScreen) c.gui.screen()).getMenu().slots.get(0).getItem().getCount());
+            context.takeScreenshot("polish-space-refill");
+        }
+        int emeralds = world.getServer().computeOnServer(server -> {
+            var player = server.getPlayerList().getPlayers().getFirst();
+            var inv = player.getInventory();
+            int n = player.containerMenu.getCarried().is(Items.EMERALD) ? player.containerMenu.getCarried().getCount() : 0;
+            for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(Items.EMERALD)) n += inv.getItem(i).getCount();
+            return n;
+        });
+        context.setScreen(() -> null);
+        context.waitTicks(3);
+        world.getServer().runCommand("kill @e[type=villager]");
+        world.getServer().runCommand("clear @p");
+        check(open, "the trading screen did not open");
+        check(focused, "nothing in the trade screen had focus, so the focus case went untested");
+        check(emeralds == 3 && slotWheat[0] == 4, "three trades left " + slotWheat[0] + " wheat in the slot and " + emeralds + " emeralds, expected 4 and 3");
+        check(focusedSlot[0], "found no slot widget for the trade result to focus");
+        check(slotWheat[1] == 40, "after Space the payment slot held " + slotWheat[1] + " wheat, expected the 4 left plus the other 36");
+    }
 
     /** [sky only in on, sky only in off]: pixels where the sky shows in one picture but item in the other. */
     static int[] seams(Path on, Path off) throws java.io.IOException {

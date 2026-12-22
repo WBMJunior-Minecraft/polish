@@ -72,9 +72,11 @@ abstract class AbstractContainerScreenMixin<T extends AbstractContainerMenu> ext
         }
     }
 
-    @Inject(method = "keyReleased", at = @At("HEAD"))
+    @Inject(method = "keyReleased", at = @At("HEAD"), cancellable = true)
     private void polish$dropUp(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         if (minecraft != null && minecraft.options.keyDrop.matches(event)) MouseTweaks.onDropKey(null, false, false);
+        // A Space that refilled a trade ends there: let go, it would otherwise click the focused slot.
+        if (MouseTweaks.takeSpaceRelease(event.key())) cir.setReturnValue(true);
     }
 
     @Inject(method = "removed", at = @At("HEAD"))

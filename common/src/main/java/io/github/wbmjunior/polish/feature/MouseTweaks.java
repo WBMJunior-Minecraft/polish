@@ -143,6 +143,20 @@ public final class MouseTweaks {
 
     // ---- Villager trades ------------------------------------------------------------------
 
+    private static int spaceHandledKey = -1;
+
+    /** Space refilled a trade: its release must not reach the screen. */
+    public static void spaceRefilled(int key) {
+        spaceHandledKey = key;
+    }
+
+    /** True once, for the release of a key whose press refilled a trade. */
+    public static boolean takeSpaceRelease(int key) {
+        if (key != spaceHandledKey) return false;
+        spaceHandledKey = -1;
+        return true;
+    }
+
     /** Makes the trade whose inputs are in the merchant's payment slots again and again. */
     public static int repeatTrade(net.minecraft.world.inventory.MerchantMenu menu, Runnable refill) {
         if (!Polish.on(ID)) return 0;
