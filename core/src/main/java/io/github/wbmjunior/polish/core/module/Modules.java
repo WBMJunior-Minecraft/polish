@@ -37,7 +37,7 @@ public final class Modules {
                     Set.of("morechathistory", "longerchathistory", "infchathistory", "chathistoryplus", "dcch", "chatpatches"),
                     "Chat keeps 1,000 lines instead of 100, and keeps your messages and typed history when you leave a world."),
             new PolishModule("comfort.mouse_tweaks", true, Set.of("mousetweaks", "itemscroller"),
-                    "Shift-drag moves every stack you pass, the wheel moves one item (Ctrl+wheel every matching stack), dragging with an item collects matches, holding the drop key drops as you sweep, and Shift-clicking a villager trade repeats it."),
+                    "Shift-drag moves every stack you pass, the wheel moves one item (Ctrl+wheel every matching stack), dragging with an item collects matches, holding the drop key drops as you sweep, Shift-clicking a villager trade repeats it, and Space refills the trade you picked."),
             new PolishModule("fixes.title_scroll", true, Set.of(),
                     "Titles, subtitles and action bar messages too wide for the screen scroll back and forth so you can read all of them.")
     );

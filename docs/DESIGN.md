@@ -174,3 +174,14 @@ prep: version 1.0.0, jars named polish-<loader>-26.4-1.0.0.jar, project links in
 CHANGELOG.md and MODRINTH.md (slug polish was free on Dec 21), LICENSE copyright in his legal name,
 Wesley Myers. Fabric 22/22 checks pass; NeoForge by hand: 13/13 modules, Shift-click trade repeat
 bought 3 trades from 64 wheat. Publishing, the Modrinth project and making the repo public are his.
+
+## Space refills a trade (Dec 22, joins 1.0.0)
+
+Wesley's ask: after a trade, Space fills the payment slots for the same trade again, so the mouse
+stays on the result. Vanilla 26.4 already does this on its Repeat Recipe or Trade key (R by
+default); Polish adds Space in the trade screen only, inside comfort.mouse_tweaks. Space is taken
+before the screen hands it to a focused button or slot, and its release is held back too: in 26.4
+letting go of Space over a focused slot clicks it, and after clicking the result that slot has
+focus, so without this a refill also took one more trade (seen on NeoForge, caught by the new
+in-game check). Enter still presses a focused button. Informed Villagers' haggle buttons are drawn,
+not focusable, and work as before. 1.0.0 was not tagged yet, so this goes in 1.0.0.

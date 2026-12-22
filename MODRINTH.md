@@ -45,7 +45,7 @@ Minecraft 26.4, on Fabric and NeoForge. Client only: it works on any server, and
   - Scroll over a stack to move one item across; Ctrl+scroll moves every matching stack.
   - With an item on the cursor, drag to gather that item from every slot you pass.
   - Hold the drop key and sweep across slots to drop one from each (Ctrl for whole stacks).
-  - Shift-click a villager trade to buy it again and again.
+  - Shift-click a villager trade to buy it again and again, or press **Space** after a trade to refill its payment without moving the mouse.
 
 ## Settings
 
