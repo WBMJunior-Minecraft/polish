@@ -69,7 +69,7 @@ abstract class AbstractContainerScreenMixin<T extends AbstractContainerMenu> ext
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void polish$dropDown(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         if (minecraft != null && minecraft.options.keyDrop.matches(event)
-                && MouseTweaks.onDropKey(hoveredSlot, true, event.hasControlDown())) {
+                && MouseTweaks.onDropKey(polish$hoveredSlot(), true, event.hasControlDown())) {
             cir.setReturnValue(true);
         }
     }
@@ -88,9 +88,14 @@ abstract class AbstractContainerScreenMixin<T extends AbstractContainerMenu> ext
         MouseTweaks.spaceRefilled(-1); // a Space still held when the screen closed must not eat a later release
     }
 
-    /** For the scroll wheel and mouse moves, which reach the screen through MouseHandler. */
+    /**
+     * For keys, the scroll wheel and mouse moves. The screen's own hoveredSlot is only brought up
+     * to date when it draws, which a mouse move can come before, so look under the mouse now.
+     */
     @Override
     public @Nullable Slot polish$hoveredSlot() {
-        return hoveredSlot;
+        if (minecraft == null) return hoveredSlot;
+        return getHoveredSlot(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()),
+                minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()));
     }
 }
