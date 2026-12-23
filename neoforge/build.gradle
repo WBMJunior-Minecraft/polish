@@ -16,3 +16,7 @@ neoForge {
         "${mod_id}" { sourceSet(sourceSets.main) }
     }
 }
+
+// NeoForge's own tooltip method changed with the game's (see common/build.gradle).
+def minor = (minecraft_version.split('\\.')[1]) as int
+sourceSets.main.java.srcDir("src/compat/tooltip/${minor >= 4 ? 'mc26_4' : minor >= 3 ? 'mc26_3' : 'mc26_1'}/java")

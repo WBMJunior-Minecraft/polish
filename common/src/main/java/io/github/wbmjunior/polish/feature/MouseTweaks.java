@@ -2,7 +2,6 @@ package io.github.wbmjunior.polish.feature;
 
 import io.github.wbmjunior.polish.Polish;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.world.entity.player.Inventory;
@@ -52,7 +51,7 @@ public final class MouseTweaks {
      * furnace's output and a brewing stand's bottles are finished items and stay in play.
      */
     static boolean makesFromInputs(Slot slot) {
-        if (slot.getSection() != Slot.Section.RESULT || slot instanceof net.minecraft.world.inventory.FurnaceResultSlot) return false;
+        if (!io.github.wbmjunior.polish.compat.Slots.isResult(slot) || slot instanceof net.minecraft.world.inventory.FurnaceResultSlot) return false;
         return !slot.hasItem() || !slot.mayPlace(slot.getItem());
     }
 
@@ -147,8 +146,7 @@ public final class MouseTweaks {
     /** The mouse moved inside a container screen. */
     public static void onMove(AbstractContainerScreen<?> screen) {
         if (!dropHeld || !active(screen)) return;
-        SlotWidget widget = ((Hovered) screen).polish$hoveredSlot();
-        Slot hovered = widget == null ? null : widget.slot();
+        Slot hovered = ((Hovered) screen).polish$hoveredSlot();
         AbstractContainerMenu menu = screen.getMenu();
         if (hovered == null || !hovered.isActive() || !hovered.hasItem() || !menu.getCarried().isEmpty()) return;
         if (makesFromInputs(hovered)) return;
@@ -203,7 +201,7 @@ public final class MouseTweaks {
 
     /** Added to AbstractContainerScreen by a mixin: the slot under the mouse. */
     public interface Hovered {
-        @Nullable SlotWidget polish$hoveredSlot();
+        @Nullable Slot polish$hoveredSlot();
     }
 
     /** Called for each notch of the wheel. Returns true when it used the scroll. */
@@ -215,8 +213,7 @@ public final class MouseTweaks {
     public static boolean onScroll(AbstractContainerScreen<?> screen, double amount, boolean ctrl) {
         if (Minecraft.getInstance().hasShiftDown()) return false; // Shift+scroll flips tooltip pages
         if (!active(screen) || amount == 0) return false;
-        SlotWidget widget = ((Hovered) screen).polish$hoveredSlot();
-        Slot hovered = widget == null ? null : widget.slot();
+        Slot hovered = ((Hovered) screen).polish$hoveredSlot();
         AbstractContainerMenu menu = screen.getMenu();
         if (hovered == null || !hovered.isActive()) return false;
         if (!menu.getCarried().isEmpty() || !hovered.hasItem()) return false;

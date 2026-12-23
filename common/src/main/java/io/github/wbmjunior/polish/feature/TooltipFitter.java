@@ -48,16 +48,10 @@ public final class TooltipFitter {
         void draw(List<ClientTooltipComponent> lines, int linesBeforeExtraSpace);
     }
 
-    /** Returns true when it drew the tooltip itself, so vanilla's drawing should be skipped. */
-    public static boolean fit(GuiGraphicsExtractor g, Font font, List<ClientTooltipComponent> lines, int xo, int yo,
-                              ClientTooltipPositioner positioner, @Nullable Identifier style, int linesBeforeExtraSpace) {
-        return fit(g, font, lines, xo, linesBeforeExtraSpace,
-                (shown, extra) -> g.tooltip(font, shown, xo, yo, positioner, style, extra));
-    }
-
     /**
-     * The same, drawing through {@code drawer}: NeoForge draws item tooltips through its own
-     * method that also takes the item, so the item's tooltip events still see it.
+     * Returns true when it drew the tooltip itself, through {@code drawer}, so vanilla's drawing
+     * should be skipped. Each game version's tooltip mixin passes its own drawer, and NeoForge's
+     * passes one that keeps the item, so the item's tooltip events still see it.
      */
     public static boolean fit(GuiGraphicsExtractor g, Font font, List<ClientTooltipComponent> lines, int xo,
                               int linesBeforeExtraSpace, Drawer drawer) {

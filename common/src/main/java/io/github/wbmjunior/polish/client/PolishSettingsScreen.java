@@ -67,7 +67,8 @@ public final class PolishSettingsScreen extends OptionsSubScreen {
                         .withValues(ModuleState.AUTO, ModuleState.ON, ModuleState.OFF)
                         .withTooltip(s -> Tooltip.create(rowHelp(m)))
                         .create(moduleName(m), (b, s) -> set(m, s));
-                this.list.addBig(button);
+                button.setWidth(310); // a full-width row; 26.1's list has no full-width row for a plain button
+                this.list.addSmall(button, null);
                 buttons.put(m.id(), button);
                 rowOf.put(button, row++);
             }
