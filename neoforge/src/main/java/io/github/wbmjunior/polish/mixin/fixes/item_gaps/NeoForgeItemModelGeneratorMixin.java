@@ -16,10 +16,13 @@ import org.joml.Vector3fc;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** The NeoForge half of ItemModelGeneratorMixin: NeoForge passes face data to the same call. */
+/**
+ * The NeoForge half of ItemModelGeneratorMixin: NeoForge passes face data to the same call. The
+ * method is matched by name, every overload, because 26.4 added a layer index to it.
+ */
 @Mixin(ItemModelGenerator.class)
 abstract class NeoForgeItemModelGeneratorMixin {
-    @WrapOperation(method = "bakeSideFaces(Lnet/minecraft/client/resources/model/geometry/QuadCollection$Builder;Lnet/minecraft/client/resources/model/ModelBaker$Interner;Lnet/minecraft/client/renderer/block/dispatch/ModelState;Lnet/minecraft/client/resources/model/geometry/BakedQuad$MaterialInfo;ILnet/neoforged/neoforge/client/model/ExtraFaceData;)V",
+    @WrapOperation(method = "bakeSideFaces*",
             at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/resources/model/cuboid/FaceBakery;bakeQuad(Lnet/minecraft/client/resources/model/ModelBaker$Interner;Lorg/joml/Vector3fc;Lorg/joml/Vector3fc;Lnet/minecraft/client/resources/model/cuboid/CuboidFace$UVs;Lcom/mojang/math/Quadrant;Lnet/minecraft/client/resources/model/geometry/BakedQuad$MaterialInfo;Lnet/minecraft/core/Direction;Lnet/minecraft/client/renderer/block/dispatch/ModelState;Lnet/minecraft/client/resources/model/cuboid/CuboidRotation;Lnet/neoforged/neoforge/client/model/ExtraFaceData;)Lnet/minecraft/client/resources/model/geometry/BakedQuad;"))
     private static BakedQuad polish$closeGapsNeoForge(ModelBaker.Interner interner, Vector3fc from, Vector3fc to, CuboidFace.UVs uvs,

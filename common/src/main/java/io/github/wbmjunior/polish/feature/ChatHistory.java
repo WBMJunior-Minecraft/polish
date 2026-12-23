@@ -32,7 +32,7 @@ public final class ChatHistory {
      */
     public static boolean keepOnLeave(ChatComponent chat, List<GuiMessage> all) {
         if (!Polish.on(ID)) return false;
-        Minecraft.getInstance().gui.chatListener().flushQueue();
+        io.github.wbmjunior.polish.compat.HudAccess.chatListener().flushQueue();
         // Leaving can be reported twice; one marker is enough, and none on an empty chat.
         if (!all.isEmpty() && all.getFirst().content() != LEFT) chat.addClientSystemMessage(LEFT);
         return true;

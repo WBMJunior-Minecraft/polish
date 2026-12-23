@@ -200,3 +200,24 @@ Each reproduced by a test that failed before the fix:
 - The wheel over a bundle with items is vanilla's way to pick which item comes out; Polish took it and
   moved the bundle instead (in-game check).
 Also: a Space press still held when the trade screen closed no longer eats a later Space release.
+
+## Every 26.x version (Dec 23)
+
+1.0.0 ships for 26.1.2 (also 26.1, 26.1.1), 26.2, 26.3 and 26.4 (also 26.4.1), Fabric and
+NeoForge, with every feature on every version. `-Pmc=<version>` picks `versions/<mc>.properties`.
+Code that differs lives in `common/src/compat/<area>/<variant>` with the same class names, so the
+mixin lists don't change:
+- gui (26.4 vs 26.1 to 26.3): 26.4 made slots focusable SlotWidgets and dropped the mouse position
+  from screen drawing. Before it, the item slide skips an in-flight slot at the start of
+  `extractSlot` (NeoForge moves item drawing into its own method there), the mouse tweaks find the
+  slot under the mouse with `getHoveredSlot(x, y)` and add a key-release handler, and Space refill
+  calls `postButtonClick()` again for the picked trade. Result slots are recognized by kind there,
+  since `Slot.Section` is 26.4 only. The 26.4-only Space release swallow is harmless before it.
+- hud (26.2 on vs 26.1): 26.1 has no Hud class; Gui is the HUD, and its chat listener is on Minecraft.
+  The hotbar and durability hooks name their target calls loosely, since the render pipeline class
+  and a DeltaTracker argument changed between versions.
+- tooltip (26.4, 26.3, 26.1 to 26.2): the tooltip method took no gap flag, then a boolean, then a
+  line count. NeoForge's item overload changed the same way (`neoforge/src/compat`).
+Key codes need no special handling: everything uses InputConstants or KeyMapping matching.
+Checked: Fabric in-game checks 25/25 on all four; NeoForge on all four by hand (start, long title,
+low durability frame, trade + Space refill, item tooltip).

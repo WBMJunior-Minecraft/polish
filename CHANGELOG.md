@@ -2,7 +2,7 @@
 
 ## 1.0.0
 
-First release, for Minecraft 26.4 on Fabric and NeoForge. Client only.
+First release, for Minecraft 26.1, 26.2, 26.3 and 26.4 on Fabric and NeoForge, with the same features on each. Client only. There is one jar per version and loader: the 26.1 jar runs on 26.1 to 26.1.2, and the 26.4 jar on 26.4 and 26.4.1.
 
 - **Fixes:** item model seams closed; tooltips wrap and split into pages that turn by themselves (flip with Shift+scroll or Page Up/Page Down); long titles and action bar lines scroll; armor trims on one tooltip line.
 - **Information:** despawning items blink at three steady speeds; low durability warning; the attack indicator also shows bow, crossbow and trident charge and item cooldowns.

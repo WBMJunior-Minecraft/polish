@@ -19,6 +19,16 @@ neoForge {
     if (at.exists()) accessTransformers.from(at.absolutePath)
 }
 
+// Game code that changed between 26.1 and 26.4 lives in src/compat/<area>/<variant>/java, one copy of
+// each class per variant, with the same class names everywhere so the mixin list never changes.
+def minor = (minecraft_version.split('\\.')[1]) as int
+def compat = [
+    gui    : minor >= 4 ? 'mc26_4' : 'pre26_4',     // container screens, merchant, screen and chat drawing
+    hud    : minor >= 2 ? 'hud' : 'gui',            // 26.1 still calls the HUD Gui
+    tooltip: minor >= 4 ? 'mc26_4' : minor >= 3 ? 'mc26_3' : 'mc26_1',
+]
+compat.each { area, variant -> sourceSets.main.java.srcDir("src/compat/${area}/${variant}/java") }
+
 dependencies {
     compileOnly(project(':core'))
     compileOnly("net.fabricmc:sponge-mixin:${mixin_version}")
@@ -31,6 +41,6 @@ configurations {
     commonResources { canBeResolved = false; canBeConsumed = true }
 }
 artifacts {
-    commonJava(sourceSets.main.java.sourceDirectories.singleFile)
+    sourceSets.main.java.srcDirs.each { commonJava it }
     commonResources(sourceSets.main.resources.sourceDirectories.singleFile)
 }

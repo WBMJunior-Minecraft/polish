@@ -34,3 +34,9 @@ fabricApi {
         eula = true
     }
 }
+
+// The in-game checks reach a few game parts that moved between 26.x versions through small
+// helpers, one copy per version, chosen the same way as common/build.gradle's compat areas.
+def minor = (minecraft_version.split('\\.')[1]) as int
+sourceSets.gametest.java.srcDir("src/gametestCompat/gui/${minor >= 4 ? 'mc26_4' : 'pre26_4'}/java")
+sourceSets.gametest.java.srcDir("src/gametestCompat/hud/${minor >= 2 ? 'hud' : 'gui'}/java")

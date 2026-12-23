@@ -5,7 +5,6 @@ import io.github.wbmjunior.polish.core.util.DurabilityAlarm;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
@@ -56,8 +55,8 @@ public final class DurabilityWarning {
         Component name = stack.getHoverName();
         Component text = Component.translatableWithFallback("polish.durability.low", "%s has %s uses left", name, uses)
                 .withStyle(ChatFormatting.RED);
-        mc.gui.hud.setOverlayMessage(text, false);
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ITEM_BREAK, 1.6F, 0.35F));
+        io.github.wbmjunior.polish.compat.HudAccess.overlayMessage(mc, text, false);
+        mc.getSoundManager().play(io.github.wbmjunior.polish.compat.UiSounds.forUI(SoundEvents.ITEM_BREAK, 1.6F, 0.35F));
     }
 
     /** Draws the red pulse behind low tools; called just before the hotbar items are drawn. */
