@@ -1,6 +1,6 @@
 # Polish
 
-Vanilla, polished. Polish is a client-side mod for Minecraft 26.4 (Fabric and NeoForge) that fixes small things vanilla gets visibly wrong, adds gentle animations where the game jumps, and shows information the game already knows but keeps to itself. Every feature is its own switch.
+Vanilla, polished. Polish is a client-side mod for Minecraft 26.1 to 26.4 (Fabric and NeoForge) that fixes small things vanilla gets visibly wrong, adds gentle animations where the game jumps, and shows information the game already knows but keeps to itself. Every feature is its own switch.
 
 ## What it does
 
@@ -31,19 +31,31 @@ Open the settings from Mod Menu on Fabric, or the Config button in the mods list
 
 Polish is client only. It works on any server, and the server never needs it.
 
+## Versions
+
+There is one jar for each Minecraft version and loader, with the same features in all of them:
+
+| Jar | Runs on |
+|---|---|
+| `polish-<loader>-26.1.2-1.0.0.jar` | 26.1, 26.1.1, 26.1.2 |
+| `polish-<loader>-26.2-1.0.0.jar` | 26.2 |
+| `polish-<loader>-26.3-1.0.0.jar` | 26.3 |
+| `polish-<loader>-26.4-1.0.0.jar` | 26.4, 26.4.1 |
+
 ## Building
 
 Java 25 is needed.
 
 ```
-./gradlew build
+./gradlew build              # Minecraft 26.4
+./gradlew build -Pmc=26.1.2  # or 26.2, 26.3
 ```
 
-The jars are in `fabric/build/libs` and `neoforge/build/libs`.
+The jars are in `fabric/build/libs` and `neoforge/build/libs`. Each version's settings are in `versions/<mc>.properties`. Game code that changed between versions lives in `common/src/compat/<area>/<variant>`, one copy per variant with the same class names; `common/build.gradle` says which variant each version uses. GitHub builds and checks all four versions on every push, and [RELEASING.md](RELEASING.md) explains releases.
 
 ## Testing
 
-`./gradlew :core:test` runs the unit tests. `scripts/run-client-xvfb.sh` starts a real Fabric client with no screen (under Xvfb) and runs the in-game checks in `fabric/src/gametest`, saving screenshots to `fabric/build/run/clientGameTest/screenshots`.
+`./gradlew :core:test` runs the unit tests. `scripts/run-client-xvfb.sh` (add `-Pmc=<version>` for another version) starts a real Fabric client with no screen (under Xvfb) and runs the in-game checks in `fabric/src/gametest`, saving screenshots to `fabric/build/run/clientGameTest/screenshots`.
 
 ## Authors and license
 
