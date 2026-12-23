@@ -183,11 +183,19 @@ public final class TooltipFitter {
 
     /** The page line with the Shift key and mouse wheel drawn as icons after it. */
     static ClientTooltipComponent footer(int page, int pages) {
-        lastFooter = new PageFooter(pageLine(page, pages), Component.translatable("polish.key.shift"));
+        Component line = pageLine(page, pages);
+        lastLine = line.getString();
+        lastFooter = new PageFooter(line, Component.translatable("polish.key.shift"));
         return lastFooter;
     }
 
     private static PageFooter lastFooter;
+    private static String lastLine;
+
+    /** For the client tests: the last page line's text, or null. */
+    public static String lastFooterLine() {
+        return lastLine;
+    }
 
     /** For the client tests: the key the last page line showed as an icon, or null. */
     public static String lastFooterKey() {
