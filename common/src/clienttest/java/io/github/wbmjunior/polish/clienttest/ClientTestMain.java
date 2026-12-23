@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 
 /** Starts the checks in a client launched with -Dpolish.clienttest=true, and quits the game after them. */
 public final class ClientTestMain {
-    private static final boolean ON = Boolean.getBoolean("polish.clienttest");
+    public static final boolean ON = Boolean.getBoolean("polish.clienttest");
 
     private ClientTestMain() {}
 
