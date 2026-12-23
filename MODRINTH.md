@@ -1,61 +1,84 @@
-<!-- Modrinth listing for Polish. Paste everything below the line into the
-     project's Description; the other fields are listed here for reference.
-     Name: Polish
-     Slug: polish (free on Dec 21)
-     Summary: Vanilla, polished. Small fixes, gentle animations and the information the game already knows, each one a switch you control.
-     Categories: Utility, Decoration
-     Environment: Client only (server: unsupported, not needed)
-     Loaders: Fabric, NeoForge. Game versions: 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1
-     (the release workflow tags each jar with every release of its line)
-     Dependencies: none (Mod Menu optional on Fabric, for the settings screen)
-     License: LGPL-3.0-only
-     Source: https://github.com/WBMJunior-Minecraft/polish
-     Issues: https://github.com/WBMJunior-Minecraft/polish/issues
+<!--
+Modrinth page for Polish. Paste everything below this comment into the project's Description.
+
+Name: Polish
+Slug: polish
+Summary: Small fixes, gentle animations and the information the game already knows, for any server you play on. Every feature is a switch you control.
+Categories: Utility, Decoration
+Environment: Client only
+License: LGPL-3.0-only
+Source: https://github.com/WBMJunior-Minecraft/polish
+Issues: https://github.com/WBMJunior-Minecraft/polish/issues
 -->
----
 
-Polish fixes the small things vanilla gets visibly wrong, adds gentle animations where the game jumps, and shows information the game already knows but keeps to itself. Every feature is its own switch.
+Polish fixes the small things vanilla gets visibly wrong, adds gentle animations where the game jumps, and shows information the game already knows but keeps to itself. Every feature is its own switch, so you can keep only the ones you like.
 
-Minecraft 26.1 to 26.4, on Fabric and NeoForge, with the same features on every version. Client only: it works on any server, and the server never needs it. No other mods required.
+## At a glance
 
-## Fixes
+- **Minecraft:** 26.1 to 26.4.1, with the same features on every version
+- **Loaders:** Fabric and NeoForge
+- **Install on:** your own game only. It works on any server, and the server never needs it
+- **Optional:** Mod Menu on Fabric, for the settings screen
 
-- **Item model seams.** Closes the see-through cracks along the edges of flat item models, like tools and swords.
-- **Tooltips fit the screen.** Long lines wrap to the room that's left, and a tooltip taller than the screen splits into pages. The item's name stays on top, pages turn by themselves every 3 seconds, and **Shift+scroll** (or **Page Up / Page Down**) flips them yourself.
-- **Long titles scroll.** A title, subtitle or action bar message too wide for the screen scrolls back and forth so you can read all of it, and stays up until you have.
-- **Armor trims on one line.** "Coast Armor Trim (Gold Material)" instead of three lines.
+## What it does
 
-## Information
+**Fixes**
 
-- **Despawning items blink** in their last 20 seconds, slow, then medium, then fast.
-- **Low durability warning.** A short sound, a line above the hotbar and a pulsing red frame when a hotbar tool is down to its last few uses. Once per tool.
-- **Charge and cooldown indicator.** The attack indicator also fills while you draw a bow, load a crossbow or ready a trident, and while an item in your hand cools down.
+- **Item model seams:** closes the see-through cracks along the edges of flat item models, like tools and swords.
+- **Tooltips that fit the screen:** long lines wrap to the room that's left, and a tooltip taller than the screen splits into pages. The item's name stays on top, and pages turn by themselves every 3 seconds.
+- **Long titles scroll:** a title, subtitle or action bar message too wide for the screen scrolls back and forth, and stays up until you've been able to read all of it.
+- **Armor trims on one line:** "Coast Armor Trim (Gold Material)" instead of three lines.
 
-## Animations
+**Information**
 
-- **Chat slides in.** New lines slide up into place.
-- **Hotbar glides.** The selection box glides between slots.
-- **Screens ease in.** Inventories and chests grow gently into place; the world behind stays still.
-- **Items slide between slots.** Shift-clicks, number-key swaps and recipe-book fills glide instead of jumping.
+- **Despawning items blink** in their last 20 seconds: slow, then medium, then fast.
+- **Low durability warning:** a short sound, a line above the hotbar and a pulsing red frame when a hotbar tool is down to its last few uses. It warns you once per tool.
+- **Charge and cooldown indicator:** the attack indicator also fills while you draw a bow, load a crossbow or ready a trident, and while an item in your hand cools down.
 
-## Comfort
+**Animations**
 
-- **Longer chat history.** 1,000 lines instead of 100, kept when you leave a world, with a "Left the world" marker.
-- **Mouse tweaks.**
-  - Hold Shift and drag across slots to shift-click every stack you pass.
-  - Scroll over a stack to move one item across; Ctrl+scroll moves every matching stack.
-  - With an item on the cursor, drag to gather that item from every slot you pass.
-  - Hold the drop key and sweep across slots to drop one from each (Ctrl for whole stacks).
-  - Shift-click a villager trade to buy it again and again, or press **Space** after a trade to refill its payment without moving the mouse.
+- **Chat slides in:** new lines slide up into place.
+- **The hotbar glides:** the selection box glides between slots.
+- **Screens ease in:** inventories and chests grow gently into place, while the world behind stays still.
+- **Items slide between slots:** shift-clicks, number-key swaps and recipe-book fills glide instead of jumping.
+
+**Comfort**
+
+- **Longer chat history:** 1,000 lines instead of 100, kept when you leave a world, with a "Left the world" marker.
+- **Mouse tweaks:** move, gather, drop and trade whole rows of items with a drag or a scroll.
+
+## How to use it
+
+Most of Polish works by itself once it's installed. These are the controls worth knowing:
+
+| Control | What it does |
+| --- | --- |
+| **Shift+scroll**, or **Page Up / Page Down** | Turns the pages of a long tooltip |
+| **Shift+drag** across slots | Shift-clicks every stack you pass |
+| **Scroll** over a stack | Moves one item across. **Ctrl+scroll** moves every matching stack |
+| **Drag** with an item on the cursor, starting on a matching stack | Gathers that item from every slot you pass |
+| **Hold the drop key** and sweep across slots | Drops one item from each. Add **Ctrl** for whole stacks |
+| **Shift-click** a villager trade | Buys it again and again |
+| **Space** after a villager trade | Refills the payment without moving the mouse |
 
 ## Settings
 
-Open them from Mod Menu on Fabric, or the Config button in the mods list on NeoForge. Each feature is **Auto**, **On** or **Off**, and changes apply right away. **Auto** turns a feature off by itself when another installed mod already does the same job, so the two never fight. Saved in `config/polish.properties`.
+Open the settings from Mod Menu on Fabric, or the Config button in the mods list on NeoForge. Changes apply right away and are saved in `config/polish.properties`.
 
-## License
+Each feature is **Auto**, **On** or **Off**. Auto turns a feature off by itself when it finds another installed mod that already does the same job, so the two don't fight.
 
-LGPL-3.0-only. Use it in any modpack, and fork it, as long as changes to Polish itself stay open source under the same license. By WBMJunior and Claude.
+## Good to know
+
+- On a server, the despawn blink is timed from when you first saw the item, so it can be a little off. In singleplayer it's exact.
+- Mouse tweaks work in every inventory except the creative one.
+- If another mod does the same job as a Polish feature and Auto doesn't notice, please set that feature to Off.
+
+## Thank you
+
+Thank you for giving Polish a try. If something isn't working or you have an idea, please feel free to tell me on [GitHub](https://github.com/WBMJunior-Minecraft/polish/issues).
+
+Made by WBMJunior, with Claude as co-author. Licensed under LGPL-3.0: you're welcome to use it in any modpack, and to fork it, as long as changes to the mod itself stay open source under the same license.
 
 ---
 
-**Nothing in this world is permanent, but truths like math clearly are. I hope you see the order of our universe and realize its creator is intentional. He desires a relationship with you. Jesus loves you, died for you, and lives again that you can live again free from the chains of evil. He has transformed my life, I pray He transforms yours. God bless!**
+Nothing in this world is permanent, but truths like math clearly are. I hope you see the order of our universe and realize its creator is intentional. He desires a relationship with you. Jesus loves you, died for you, and lives again that you can live again free from the chains of evil. He has transformed my life, I pray He transforms yours. God bless!
