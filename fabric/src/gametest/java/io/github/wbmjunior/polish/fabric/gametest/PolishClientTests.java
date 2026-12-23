@@ -36,7 +36,6 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
@@ -187,7 +186,7 @@ public class PolishClientTests implements FabricClientGameTest {
     }
 
     /** A test screen that asks for one long tooltip near the right edge. */
-    static final class TooltipScreen extends Screen {
+    static final class TooltipScreen extends TestGui.DrawScreen {
         final List<Component> lines;
         final int mx, my;
 
@@ -199,8 +198,7 @@ public class PolishClientTests implements FabricClientGameTest {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g) {
-            super.extractRenderState(g);
+        void draw(GuiGraphicsExtractor g) {
             g.setComponentTooltipForNextFrame(this.font, lines, mx, my);
         }
     }
@@ -263,18 +261,18 @@ public class PolishClientTests implements FabricClientGameTest {
         world.getServer().runCommand("time set 6000");
         world.getServer().runCommand("summon item_display 0.5 201.6 3.5 {item:{id:\"minecraft:iron_pickaxe\",count:1},"
                 + "transformation:{left_rotation:[0f,0.58f,0f,0.81f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[3f,3f,3f]},brightness:{sky:15,block:15}}");
-        context.runOnClient(c -> { if (!c.gui.hud.isHidden()) c.gui.hud.toggle(); });
+        context.runOnClient(c -> TestHud.setHidden(c, true));
         context.waitTicks(20);
         Path on = context.takeScreenshot("polish-item-gaps-on");
         context.runOnClient(c -> Polish.apply(Polish.config().withState(Modules.byId(ItemGaps.ID).orElseThrow(), ModuleState.OFF)));
         context.waitTicks(5);
-        context.waitFor(c -> c.gui.overlay() == null, 1200);
+        context.waitFor(c -> TestHud.overlay(c) == null, 1200);
         context.waitTicks(20);
         Path off = context.takeScreenshot("polish-item-gaps-off");
         context.runOnClient(c -> Polish.apply(Polish.config().withDefaults()));
         context.waitTicks(5);
-        context.waitFor(c -> c.gui.overlay() == null, 1200);
-        context.runOnClient(c -> { if (c.gui.hud.isHidden()) c.gui.hud.toggle(); });
+        context.waitFor(c -> TestHud.overlay(c) == null, 1200);
+        context.runOnClient(c -> TestHud.setHidden(c, false));
         world.getServer().runCommand("kill @e[type=item_display]");
         world.getServer().runCommand("time set 13000");
         // Where the sky shows through the item in one picture but not the other is a seam.
@@ -361,7 +359,7 @@ public class PolishClientTests implements FabricClientGameTest {
 
     static void chatSlide(ClientGameTestContext context, TestSingleplayerContext world) {
         float right = context.computeOnClient(c -> {
-            c.gui.hud.getChat().addClientSystemMessage(Component.literal("A new chat line slides up into place"));
+            TestHud.hud(c).getChat().addClientSystemMessage(Component.literal("A new chat line slides up into place"));
             return ChatSlide.offsetLines();
         });
         check(right > 0.5f, "offset right after the message was " + right);
@@ -452,7 +450,7 @@ public class PolishClientTests implements FabricClientGameTest {
     }
 
     static void screenOpen(ClientGameTestContext context, TestSingleplayerContext world) {
-        context.runOnClient(c -> c.gui.setScreen(new InventoryScreen(c.player)));
+        context.runOnClient(c -> TestHud.setScreen(c, new InventoryScreen(c.player)));
         context.waitTicks(1);
         float first = context.computeOnClient(c -> ScreenOpen.lastProgress());
         context.takeScreenshot("polish-screen-open-start");
@@ -469,7 +467,7 @@ public class PolishClientTests implements FabricClientGameTest {
         world.getServer().runCommand("clear @p");
         world.getServer().runCommand("give @p minecraft:diamond 5");
         context.waitTicks(3);
-        context.runOnClient(c -> c.gui.setScreen(new InventoryScreen(c.player)));
+        context.runOnClient(c -> TestHud.setScreen(c, new InventoryScreen(c.player)));
         context.waitTicks(20);
         int before = context.computeOnClient(c -> ItemSlide.slidesSoFar());
         // shift-click the diamonds from the first hotbar slot (slot 36 of the inventory menu) up into the inventory
@@ -489,14 +487,14 @@ public class PolishClientTests implements FabricClientGameTest {
 
     static void chatHistory(ClientGameTestContext context, TestSingleplayerContext world) {
         int kept = context.computeOnClient(c -> {
-            for (int i = 0; i < 150; i++) c.gui.hud.getChat().addClientSystemMessage(Component.literal("History line " + i));
-            return ((ChatComponentAccessor) c.gui.hud.getChat()).polish$allMessages().size();
+            for (int i = 0; i < 150; i++) TestHud.hud(c).getChat().addClientSystemMessage(Component.literal("History line " + i));
+            return ((ChatComponentAccessor) TestHud.hud(c).getChat()).polish$allMessages().size();
         });
         check(kept >= 150, "chat kept " + kept + " messages, vanilla keeps 100");
         List<GuiMessage> left = context.computeOnClient(c -> {
-            c.gui.hud.onDisconnected();
-            c.gui.hud.onDisconnected();
-            return List.copyOf(((ChatComponentAccessor) c.gui.hud.getChat()).polish$allMessages());
+            TestHud.hud(c).onDisconnected();
+            TestHud.hud(c).onDisconnected();
+            return List.copyOf(((ChatComponentAccessor) TestHud.hud(c).getChat()).polish$allMessages());
         });
         check(left.size() == kept + 1, "after leaving the chat had " + left.size() + " messages, expected " + (kept + 1));
         check(left.getFirst().content().getString().equals("Left the world"), "newest line was " + left.getFirst().content().getString());
@@ -507,7 +505,7 @@ public class PolishClientTests implements FabricClientGameTest {
     /** Moves the real mouse over a slot of the open inventory screen (menu slot index). */
     private static void hover(ClientGameTestContext context, int slotIndex) {
         double[] at = context.computeOnClient(c -> {
-            InventoryScreen screen = (InventoryScreen) c.gui.screen();
+            InventoryScreen screen = (InventoryScreen) TestHud.screen(c);
             var slot = screen.getMenu().slots.get(slotIndex);
             int left = (screen.width - 176) / 2, top = (screen.height - 166) / 2;
             double scale = c.getWindow().getGuiScale();
@@ -536,7 +534,7 @@ public class PolishClientTests implements FabricClientGameTest {
         world.getServer().runCommand("clear @p");
         world.getServer().runCommand("give @p minecraft:diamond 5");
         context.waitTicks(3);
-        context.runOnClient(c -> c.gui.setScreen(new InventoryScreen(c.player)));
+        context.runOnClient(c -> TestHud.setScreen(c, new InventoryScreen(c.player)));
         context.waitTicks(20);
         hover(context, 36); // first hotbar slot
         context.getInput().scroll(-1);
@@ -567,22 +565,22 @@ public class PolishClientTests implements FabricClientGameTest {
         world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:emerald 4");
         world.getServer().runCommand("item replace entity @p hotbar.2 with minecraft:gold_ingot 5");
         context.waitTicks(3);
-        context.runOnClient(c -> c.gui.setScreen(new InventoryScreen(c.player)));
+        context.runOnClient(c -> TestHud.setScreen(c, new InventoryScreen(c.player)));
         context.waitTicks(20);
         int before = context.computeOnClient(c -> MouseTweaks.movesSoFar());
         // The test input sends no Shift with mouse buttons, so the screen gets the same events a
         // real Shift press and drag would give it, while the real cursor moves across the slots.
         MouseButtonInfo shiftLeft = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 1);
         hover(context, 36);
-        context.runOnClient(c -> c.gui.screen().mouseClicked(mouse(c, shiftLeft), false));
+        context.runOnClient(c -> TestHud.screen(c).mouseClicked(mouse(c, shiftLeft), false));
         context.waitTicks(2);
         hover(context, 37);
-        context.runOnClient(c -> c.gui.screen().mouseDragged(mouse(c, shiftLeft), 18, 0));
+        context.runOnClient(c -> TestHud.screen(c).mouseDragged(mouse(c, shiftLeft), 18, 0));
         context.waitTicks(2);
         hover(context, 38);
-        context.runOnClient(c -> c.gui.screen().mouseDragged(mouse(c, shiftLeft), 18, 0));
+        context.runOnClient(c -> TestHud.screen(c).mouseDragged(mouse(c, shiftLeft), 18, 0));
         context.waitTicks(2);
-        context.runOnClient(c -> c.gui.screen().mouseReleased(mouse(c, shiftLeft)));
+        context.runOnClient(c -> TestHud.screen(c).mouseReleased(mouse(c, shiftLeft)));
         context.waitTicks(5);
         int left = context.computeOnClient(c -> {
             int n = 0;
@@ -604,8 +602,8 @@ public class PolishClientTests implements FabricClientGameTest {
 
     static void titleScroll(ClientGameTestContext context, TestSingleplayerContext world) {
         context.runOnClient(c -> {
-            c.gui.hud.setTimes(10, 100, 10);
-            c.gui.hud.setTitle(Component.literal("This title is far too wide to fit on the screen at once"));
+            TestHud.hud(c).setTimes(10, 100, 10);
+            TestHud.hud(c).setTitle(Component.literal("This title is far too wide to fit on the screen at once"));
         });
         context.waitTicks(15);
         int early = context.computeOnClient(c -> TitleScroller.lastShift());
@@ -613,26 +611,26 @@ public class PolishClientTests implements FabricClientGameTest {
         context.waitTicks(45);
         int later = context.computeOnClient(c -> TitleScroller.lastShift());
         context.takeScreenshot("polish-title-scrolled");
-        context.runOnClient(c -> { c.gui.hud.clearTitles(); c.gui.hud.resetTitleTimes(); });
+        context.runOnClient(c -> { TestHud.hud(c).clearTitles(); TestHud.hud(c).resetTitleTimes(); });
         context.waitTicks(2);
         check(later > early, "the long title did not scroll (moved " + early + " then " + later + ")");
         // A server asking for 1.5 s: the title stays up past that, until its end has shown.
         context.runOnClient(c -> {
-            c.gui.hud.setTimes(5, 20, 5);
-            c.gui.hud.setTitle(Component.literal("This title is far too wide to fit on the screen at once"));
+            TestHud.hud(c).setTimes(5, 20, 5);
+            TestHud.hud(c).setTitle(Component.literal("This title is far too wide to fit on the screen at once"));
         });
         context.waitTicks(60);
         boolean held = context.computeOnClient(c -> hudTitle(c) != null);
-        context.runOnClient(c -> { c.gui.hud.clearTitles(); c.gui.hud.resetTitleTimes(); });
+        context.runOnClient(c -> { TestHud.hud(c).clearTitles(); TestHud.hud(c).resetTitleTimes(); });
         context.waitTicks(2);
         check(held, "a long title asked to stay 1.5 s was gone after 3 s, before it could be read");
     }
 
     private static Object hudTitle(Minecraft c) {
         try {
-            var f = c.gui.hud.getClass().getDeclaredField("title");
+            var f = TestHud.hud(c).getClass().getDeclaredField("title");
             f.setAccessible(true);
-            return f.get(c.gui.hud);
+            return f.get(TestHud.hud(c));
         } catch (ReflectiveOperationException e) {
             throw new AssertionError("no Hud.title field", e);
         }
@@ -647,7 +645,7 @@ public class PolishClientTests implements FabricClientGameTest {
     }
 
     private static void openInventory(ClientGameTestContext context) {
-        context.runOnClient(c -> c.gui.setScreen(new InventoryScreen(c.player)));
+        context.runOnClient(c -> TestHud.setScreen(c, new InventoryScreen(c.player)));
         context.waitTicks(20);
     }
 
@@ -673,13 +671,13 @@ public class PolishClientTests implements FabricClientGameTest {
         context.waitTicks(2);
         MouseButtonInfo left = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0);
         hover(context, 37);
-        context.runOnClient(c -> c.gui.screen().mouseClicked(mouse(c, left), false));
+        context.runOnClient(c -> TestHud.screen(c).mouseClicked(mouse(c, left), false));
         context.waitTicks(2);
         hover(context, 38);
-        context.runOnClient(c -> c.gui.screen().mouseDragged(mouse(c, left), 18, 0));
+        context.runOnClient(c -> TestHud.screen(c).mouseDragged(mouse(c, left), 18, 0));
         hover(context, 9);
-        context.runOnClient(c -> c.gui.screen().mouseDragged(mouse(c, left), 0, -50));
-        context.runOnClient(c -> c.gui.screen().mouseReleased(mouse(c, left)));
+        context.runOnClient(c -> TestHud.screen(c).mouseDragged(mouse(c, left), 0, -50));
+        context.runOnClient(c -> TestHud.screen(c).mouseReleased(mouse(c, left)));
         context.waitTicks(3);
         int cursor = context.computeOnClient(c -> c.player.inventoryMenu.getCarried().getCount());
         int[] hotbar = counts(context, 36, 39);
@@ -701,12 +699,12 @@ public class PolishClientTests implements FabricClientGameTest {
         // The test input sends no Ctrl, so the wheel's Ctrl state is passed in directly.
         // Scroll up over the 5 upstairs: every diamond in the hotbar comes up to join them.
         hover(context, 9);
-        boolean pulled = context.computeOnClient(c -> MouseTweaks.onScroll((InventoryScreen) c.gui.screen(), 1, true));
+        boolean pulled = context.computeOnClient(c -> MouseTweaks.onScroll((InventoryScreen) TestHud.screen(c), 1, true));
         context.waitTicks(3);
         int hotbarAfterPull = diamondsIn(context, 36, 45), mainAfterPull = diamondsIn(context, 9, 36);
         // Scroll down over them: every diamond upstairs goes down to the hotbar.
         hover(context, 9);
-        boolean pushed = context.computeOnClient(c -> MouseTweaks.onScroll((InventoryScreen) c.gui.screen(), -1, true));
+        boolean pushed = context.computeOnClient(c -> MouseTweaks.onScroll((InventoryScreen) TestHud.screen(c), -1, true));
         context.waitTicks(3);
         int hotbarAfterPush = diamondsIn(context, 36, 45), mainAfterPush = diamondsIn(context, 9, 36);
         int emeralds = counts(context, 38, 39)[0];
@@ -733,7 +731,7 @@ public class PolishClientTests implements FabricClientGameTest {
         // A held key repeats; once the sweep has begun, repeats must not empty the slot under the mouse.
         context.runOnClient(mc -> {
             int key = InputConstants.getKey(mc.options.keyDrop.saveString()).getValue();
-            for (int i = 0; i < 5; i++) mc.gui.screen().keyPressed(new KeyEvent(key, 0, 0, true));
+            for (int i = 0; i < 5; i++) TestHud.screen(mc).keyPressed(TestGui.repeatedKey(key));
         });
         context.waitTicks(2);
         context.getInput().releaseKey(o -> o.keyDrop);
@@ -752,7 +750,7 @@ public class PolishClientTests implements FabricClientGameTest {
         context.waitTicks(3);
         world.getServer().runOnServer(server -> {
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-            Villager villager = EntityTypes.VILLAGER.create(player.level(), EntitySpawnReason.COMMAND);
+            Villager villager = TestHud.villager().create(player.level(), EntitySpawnReason.COMMAND);
             villager.setNoAi(true);
             villager.setPos(player.getX() + 1, player.getY(), player.getZ());
             player.level().addFreshEntity(villager);
@@ -761,11 +759,11 @@ public class PolishClientTests implements FabricClientGameTest {
             villager.mobInteract(player, InteractionHand.MAIN_HAND);
         });
         context.waitTicks(20);
-        boolean open = context.computeOnClient(c -> c.gui.screen() instanceof MerchantScreen);
+        boolean open = context.computeOnClient(c -> TestHud.screen(c) instanceof MerchantScreen);
         if (open) {
             MouseButtonInfo shiftLeft = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 1);
             context.runOnClient(c -> {
-                Screen screen = c.gui.screen();
+                Screen screen = TestHud.screen(c);
                 double x = (screen.width - 276) / 2.0 + 5 + 44, y = (screen.height - 166) / 2.0 + 18 + 10;
                 screen.mouseClicked(new MouseButtonEvent(x, y, shiftLeft), false);
                 screen.mouseReleased(new MouseButtonEvent(x, y, shiftLeft));
@@ -839,19 +837,19 @@ public class PolishClientTests implements FabricClientGameTest {
 
         // Ctrl+scroll up over the planks: matching planks come to them, but the result slot must not be one.
         hover(context, 9);
-        context.runOnClient(c -> MouseTweaks.onScroll((InventoryScreen) c.gui.screen(), 1, true));
+        context.runOnClient(c -> MouseTweaks.onScroll((InventoryScreen) TestHud.screen(c), 1, true));
         context.waitTicks(3);
         int[] afterWheel = logsAndPlanks(context, world);
 
         // A Shift drag from the dirt across the result slot.
         MouseButtonInfo shiftLeft = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 1);
         hover(context, 37);
-        context.runOnClient(c -> c.gui.screen().mouseClicked(mouse(c, shiftLeft), false));
+        context.runOnClient(c -> TestHud.screen(c).mouseClicked(mouse(c, shiftLeft), false));
         context.waitTicks(2);
         hover(context, 0);
-        context.runOnClient(c -> c.gui.screen().mouseDragged(mouse(c, shiftLeft), 0, -18));
+        context.runOnClient(c -> TestHud.screen(c).mouseDragged(mouse(c, shiftLeft), 0, -18));
         context.waitTicks(2);
-        context.runOnClient(c -> c.gui.screen().mouseReleased(mouse(c, shiftLeft)));
+        context.runOnClient(c -> TestHud.screen(c).mouseReleased(mouse(c, shiftLeft)));
         context.waitTicks(3);
         int[] afterDrag = logsAndPlanks(context, world);
 
@@ -886,7 +884,7 @@ public class PolishClientTests implements FabricClientGameTest {
         context.waitTicks(3);
         openInventory(context);
         hover(context, 9);
-        boolean used = context.computeOnClient(c -> MouseTweaks.onScroll((InventoryScreen) c.gui.screen(), -1, false));
+        boolean used = context.computeOnClient(c -> MouseTweaks.onScroll((InventoryScreen) TestHud.screen(c), -1, false));
         context.waitTicks(3);
         boolean stillThere = context.computeOnClient(c -> c.player.inventoryMenu.slots.get(9).getItem().is(Items.BUNDLE));
         closeAndClear(context, world);
@@ -900,7 +898,7 @@ public class PolishClientTests implements FabricClientGameTest {
         context.waitTicks(3);
         world.getServer().runOnServer(server -> {
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-            Villager villager = EntityTypes.VILLAGER.create(player.level(), EntitySpawnReason.COMMAND);
+            Villager villager = TestHud.villager().create(player.level(), EntitySpawnReason.COMMAND);
             villager.setNoAi(true);
             villager.setPos(player.getX() + 1, player.getY(), player.getZ());
             player.level().addFreshEntity(villager);
@@ -909,14 +907,14 @@ public class PolishClientTests implements FabricClientGameTest {
             villager.mobInteract(player, InteractionHand.MAIN_HAND);
         });
         context.waitTicks(20);
-        boolean open = context.computeOnClient(c -> c.gui.screen() instanceof MerchantScreen);
+        boolean open = context.computeOnClient(c -> TestHud.screen(c) instanceof MerchantScreen);
         boolean focused = false;
         int[] slotWheat = {-1, -1};
         boolean[] focusedSlot = {false};
         if (open) {
             MouseButtonInfo left = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0);
             context.runOnClient(c -> {
-                Screen screen = c.gui.screen();
+                Screen screen = TestHud.screen(c);
                 double x = (screen.width - 276) / 2.0 + 5 + 44, y = (screen.height - 166) / 2.0 + 18 + 10;
                 screen.mouseClicked(new MouseButtonEvent(x, y, left), false);
                 screen.mouseReleased(new MouseButtonEvent(x, y, left));
@@ -925,34 +923,21 @@ public class PolishClientTests implements FabricClientGameTest {
             // Selecting the trade fills the payment slot with one stack (64). Take three emeralds
             // onto the cursor with plain clicks, which leaves 4 wheat: too few for another trade.
             // The trade button now has focus, as it does after a click in play; Space must not just press it.
-            focused = context.computeOnClient(c -> c.gui.screen().getFocused() != null);
+            focused = context.computeOnClient(c -> TestHud.screen(c).getFocused() != null);
             for (int t = 0; t < 3; t++) {
                 context.runOnClient(c -> {
-                    var menu = ((MerchantScreen) c.gui.screen()).getMenu();
+                    var menu = ((MerchantScreen) TestHud.screen(c)).getMenu();
                     c.gameMode.handleContainerInput(menu.containerId, 2, 0, ContainerInput.PICKUP, c.player);
                 });
                 context.waitTicks(3);
             }
-            slotWheat[0] = context.computeOnClient(c -> ((MerchantScreen) c.gui.screen()).getMenu().slots.get(0).getItem().getCount());
+            slotWheat[0] = context.computeOnClient(c -> ((MerchantScreen) TestHud.screen(c)).getMenu().slots.get(0).getItem().getCount());
             // In play, clicking the result focuses its slot, and vanilla clicks a focused slot when
             // Space is let go while the cursor holds something. Set that up: 3 emeralds on the cursor.
-            focusedSlot[0] = context.computeOnClient(c -> {
-                Screen screen = c.gui.screen();
-                for (var child : screen.children()) {
-                    if (!(child instanceof net.minecraft.client.gui.components.events.ContainerEventHandler group)) continue;
-                    for (var inner : group.children()) {
-                        if (inner instanceof net.minecraft.client.gui.components.inventory.SlotWidget w && w.slot().index == 2) {
-                            group.setFocused(w);
-                            screen.setFocused(child);
-                            return true;
-                        }
-                    }
-                }
-                return false;
-            });
+            focusedSlot[0] = context.computeOnClient(c -> TestGui.focusSlot(TestHud.screen(c), 2));
             context.getInput().pressKey(InputConstants.KEY_SPACE);
             context.waitTicks(5);
-            slotWheat[1] = context.computeOnClient(c -> ((MerchantScreen) c.gui.screen()).getMenu().slots.get(0).getItem().getCount());
+            slotWheat[1] = context.computeOnClient(c -> ((MerchantScreen) TestHud.screen(c)).getMenu().slots.get(0).getItem().getCount());
             context.takeScreenshot("polish-space-refill");
         }
         int emeralds = world.getServer().computeOnServer(server -> {
@@ -1016,7 +1001,7 @@ public class PolishClientTests implements FabricClientGameTest {
     }
 
     private static PolishSettingsScreen screen(Minecraft c) {
-        return (PolishSettingsScreen) c.gui.screen();
+        return (PolishSettingsScreen) TestHud.screen(c);
     }
 
     private static String read(Path file) {
