@@ -18,7 +18,7 @@ public final class ChatHistory {
     public static final String ID = "comfort.chat_history";
     public static final int VANILLA = 100;
     public static final int KEPT = 1000;
-    static final Component LEFT = Component.translatable("polish.chat_history.left").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
+    static final Component LEFT = Component.translatableWithFallback("polish.chat_history.left", "Left the world").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
 
     private ChatHistory() {}
 

@@ -177,7 +177,7 @@ public final class TooltipFitter {
         Style dim = Style.EMPTY.withColor(ChatFormatting.DARK_GRAY);
         return Component.empty()
                 .append(Component.literal("\u25C0 ").withStyle(page > 0 ? lit : dim))
-                .append(Component.translatable("polish.tooltip.page", page + 1, pages).withStyle(ChatFormatting.GRAY))
+                .append(Component.translatableWithFallback("polish.tooltip.page", "Page %s of %s", page + 1, pages).withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(" \u25B6").withStyle(page + 1 < pages ? lit : dim));
     }
 
@@ -185,7 +185,7 @@ public final class TooltipFitter {
     static ClientTooltipComponent footer(int page, int pages) {
         Component line = pageLine(page, pages);
         lastLine = line.getString();
-        lastFooter = new PageFooter(line, Component.translatable("polish.key.shift"));
+        lastFooter = new PageFooter(line, Component.translatableWithFallback("polish.key.shift", "Shift"));
         return lastFooter;
     }
 
