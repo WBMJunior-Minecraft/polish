@@ -7,13 +7,11 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import io.github.wbmjunior.polish.mixin.fixes.tooltip_fit.ClientTextTooltipAccessor;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import io.github.wbmjunior.polish.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTextTooltip;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import org.jspecify.annotations.Nullable;
 
@@ -81,7 +79,7 @@ public final class TooltipFitter {
 
         int[] heights = new int[out.size()];
         int height = 0;
-        for (int i = 0; i < heights.length; i++) height += heights[i] = out.get(i).getHeight(font);
+        for (int i = 0; i < heights.length; i++) height += heights[i] = out.get(i).getHeight();
         int room = TooltipFit.room(screenH);
         boolean tall = height > room && out.size() > 1;
         if (!wrap && !tall) return false;
@@ -94,7 +92,7 @@ public final class TooltipFitter {
             int headerHeight = 0;
             for (int i = 0; i < header; i++) headerHeight += heights[i];
             ClientTooltipComponent footer = footer(0, 2);
-            int bodyRoom = room - headerHeight - 2 - footer.getHeight(font) - 2;
+            int bodyRoom = room - headerHeight - 2 - footer.getHeight() - 2;
             List<Integer> starts = TooltipPages.starts(heights, header, Math.max(1, bodyRoom));
 
             String key = keyOf(out, header, starts.size());
@@ -177,13 +175,13 @@ public final class TooltipFitter {
         Style dim = Style.EMPTY.withColor(ChatFormatting.DARK_GRAY);
         return Component.empty()
                 .append(Component.literal("\u25C0 ").withStyle(page > 0 ? lit : dim))
-                .append(Component.translatable("polish.tooltip.page", page + 1, pages).withStyle(ChatFormatting.GRAY))
+                .append(Component.translatableWithFallback("polish.tooltip.page", "Page %s of %s", page + 1, pages).withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(" \u25B6").withStyle(page + 1 < pages ? lit : dim));
     }
 
     /** The page line with the Shift key and mouse wheel drawn as icons after it. */
     static ClientTooltipComponent footer(int page, int pages) {
-        lastFooter = new PageFooter(pageLine(page, pages), Component.translatable("polish.key.shift"));
+        lastFooter = new PageFooter(pageLine(page, pages), Component.translatableWithFallback("polish.key.shift", "Shift"));
         return lastFooter;
     }
 

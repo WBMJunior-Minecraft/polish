@@ -3,7 +3,7 @@ package io.github.wbmjunior.polish.feature;
 import io.github.wbmjunior.polish.Polish;
 import io.github.wbmjunior.polish.core.util.TextScroll;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import io.github.wbmjunior.polish.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 import java.util.HashMap;

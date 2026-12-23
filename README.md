@@ -1,11 +1,13 @@
 # Polish
 
-Vanilla, polished. Polish is a client-side mod for Minecraft 26.1 to 26.4 (Fabric and NeoForge) that fixes small things vanilla gets visibly wrong, adds gentle animations where the game jumps, and shows information the game already knows but keeps to itself. Every feature is its own switch.
+Vanilla, polished. Polish is a client-side mod for Minecraft (Fabric and NeoForge) that fixes small things vanilla gets visibly wrong, adds gentle animations where the game jumps, and shows information the game already knows but keeps to itself. Every feature is its own switch.
+
+This branch builds Polish for Minecraft **1.21.1**. The `main` branch builds 26.1 to 26.4, with the same features.
 
 ## What it does
 
 **Fixes**
-- **Item model seams:** closes the see-through cracks along the edges of flat item models, like tools and swords. 26.4 still has them.
+- **Item model seams:** closes the see-through cracks along the edges of flat item models, like tools and swords. Newer NeoForge builds for 1.21.1 already close them, and there Polish leaves it to NeoForge.
 - **Tooltips fit the screen:** long tooltip lines wrap to the room that's left, and a tooltip taller than the screen splits into pages. The item's name stays at the top of every page; pages turn by themselves every 3 seconds while you hover, and you can flip them yourself with Shift+scroll (or Page Up and Page Down). The yellow arrows at the bottom show which way there's more, and a little Shift key and mouse wheel show how to flip.
 - **Long titles scroll:** a title, subtitle or action bar message too wide for the screen scrolls back and forth inside the screen, so you can read all of it, fast enough to show the whole line before it fades.
 - **Armor trims on one line:** a trim takes one tooltip line, like "Coast Armor Trim (Gold Material)", instead of three.
@@ -33,29 +35,26 @@ Polish is client only. It works on any server, and the server never needs it.
 
 ## Versions
 
-There is one jar for each Minecraft version and loader, with the same features in all of them:
-
 | Jar | Runs on |
 |---|---|
-| `polish-<loader>-26.1.2-1.0.0.jar` | 26.1, 26.1.1, 26.1.2 |
-| `polish-<loader>-26.2-1.0.0.jar` | 26.2 |
-| `polish-<loader>-26.3-1.0.0.jar` | 26.3 |
-| `polish-<loader>-26.4-1.0.0.jar` | 26.4, 26.4.1 |
+| `polish-fabric-1.21.1-1.0.0.jar` | Minecraft 1.21.1 with Fabric |
+| `polish-neoforge-1.21.1-1.0.0.jar` | Minecraft 1.21.1 with NeoForge 21.1.60 or later |
+
+Everything Polish does on 26.x it also does on 1.21.1, and `config/polish.properties` is the same file on both. Two small things follow the game: 1.21.1's bundles don't use the mouse wheel, so Polish just leaves bundles alone when you scroll over them, and NeoForge for 1.21.1 already wraps long tooltip lines by itself, so there Polish only adds the pages.
 
 ## Building
 
-Java 25 is needed.
+Java 21 is needed.
 
 ```
-./gradlew build              # Minecraft 26.4
-./gradlew build -Pmc=26.1.2  # or 26.2, 26.3
+./gradlew build
 ```
 
-The jars are in `fabric/build/libs` and `neoforge/build/libs`. Each version's settings are in `versions/<mc>.properties`. Game code that changed between versions lives in `common/src/compat/<area>/<variant>`, one copy per variant with the same class names; `common/build.gradle` says which variant each version uses. GitHub builds and checks all four versions on every push, and [RELEASING.md](RELEASING.md) explains releases.
+The jars are in `fabric/build/libs` and `neoforge/build/libs`. The version's settings are in `versions/1.21.1.properties`. To keep the feature classes the same as on `main`, `compat/GuiGraphicsExtractor` offers the drawing calls 26.x has on top of 1.21.1's; the mixins are where the two branches differ. [RELEASING.md](RELEASING.md) explains releases.
 
 ## Testing
 
-`./gradlew :core:test` runs the unit tests. `scripts/run-client-xvfb.sh` (add `-Pmc=<version>` for another version) starts a real Fabric client with no screen (under Xvfb) and runs the in-game checks in `fabric/src/gametest`, saving screenshots to `fabric/build/run/clientGameTest/screenshots`.
+`./gradlew :core:test` runs the unit tests. `scripts/run-client-xvfb.sh fabric` (or `neoforge`) starts a real client with no screen (under Xvfb) and runs the in-game checks in `common/src/clienttest`, saving screenshots to `<loader>/runs/clienttest/screenshots`. Fabric has no client game test API for 1.21.1, so that folder brings a small one of its own that works on both loaders.
 
 ## Authors and license
 

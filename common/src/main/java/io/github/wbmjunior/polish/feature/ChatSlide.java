@@ -3,7 +3,7 @@ package io.github.wbmjunior.polish.feature;
 import io.github.wbmjunior.polish.Polish;
 import io.github.wbmjunior.polish.core.util.Ease;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import io.github.wbmjunior.polish.compat.GuiGraphicsExtractor;
 
 /**
  * anim.chat_slide: when new lines arrive, the chat starts that many lines lower and slides up into

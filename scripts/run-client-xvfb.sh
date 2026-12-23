@@ -1,38 +1,27 @@
 #!/usr/bin/env bash
-# Client correctness tests with no GPU: Xvfb + Mesa llvmpipe (OpenGL 4.5 on the CPU).
+# Client correctness tests with no GPU: Xvfb + Mesa llvmpipe (OpenGL on the CPU).
 # Frame times here measure the CPU rasterizer, not the game, so treat them as meaningless.
-# What this run is good for: crashes, mixin failures, screenshots, culled/drawn counts.
-#   scripts/run-client-xvfb.sh            runs the Fabric client gametests
-#
-# Why the settings:
-# - Minecraft 26.4 opens its window through SDL3 and asks for an sRGB-capable framebuffer.
-#   Xvfb's GLX has no sRGB visuals, so plain GLX fails with "Couldn't find matching GLX visual".
-#   SDL_VIDEO_FORCE_EGL=1 makes SDL use Mesa's EGL, which has them.
-# - Vulkan is tried first and fails ("No Vulkan capable devices") because the game skips
-#   CPU devices like lavapipe. That failure is expected; the game then uses OpenGL.
-# - NeoForge has no client gametest runner, so client tests run on Fabric only.
+# What this run is good for: crashes, mixin failures, wrong behaviour, screenshots.
+#   scripts/run-client-xvfb.sh fabric       runs every client check on Fabric
+#   scripts/run-client-xvfb.sh neoforge     the same checks on NeoForge
+# SHIPPED=1 runs them on the built jar instead of the source.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-# Loom 1.19 needs Java 25; use this machine's copy when it has one (CI sets JAVA_HOME itself).
-if [ -x /usr/lib/jvm/java-25-openjdk-amd64/bin/java ]; then export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64; fi
-export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe SDL_VIDEO_FORCE_EGL=1
+loader=${1:-fabric}
+[ $# -gt 0 ] && shift
+# 1.21.1 runs on Java 21; use this machine's copy when it has one (CI sets JAVA_HOME itself).
+if [ -x /usr/lib/jvm/java-21-openjdk-amd64/bin/java ]; then export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64; fi
+export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 
-display=${POLISH_XVFB_DISPLAY:-:77}
-started=""
-sock=/tmp/.X11-unix/X${display#:}
-# A socket left by an Xvfb that died (for example after the machine restarted) is not a display.
-if [ -S "$sock" ] && ! xdpyinfo -display "$display" >/dev/null 2>&1 && ! pgrep -f "Xvfb $display" >/dev/null; then
-  rm -f "$sock" "/tmp/.X${display#:}-lock"
+task=runClientTest
+runs=$root/$loader/runs/clienttest
+if [ -n "${SHIPPED:-}" ]; then
+  task=runShippedClientTest
+  [ "$loader" = neoforge ] && runs=$root/$loader/runs/shipped
 fi
-if [ ! -S "$sock" ]; then
-  Xvfb "$display" -screen 0 1280x720x24 +extension GLX +render -noreset >/dev/null 2>&1 &
-  started=$!
-  for _ in $(seq 50); do [ -S "$sock" ] && break; sleep 0.1; done
-fi
-cleanup() { [ -n "$started" ] && kill "$started" 2>/dev/null || true; }
-trap cleanup EXIT
-
+mkdir -p "$runs"
+printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nguiScale:2\nrenderDistance:4\nmaxFps:260\nenableVsync:false\nsoundCategory_master:0.0\n' > "$runs/options.txt"
 
 cd "$root"
-DISPLAY=$display ./gradlew :fabric:runClientGameTest --console=plain "$@"
-echo "Screenshots: fabric/build/run/clientGameTest/screenshots/"
+xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" ./gradlew ":$loader:$task" --console=plain "$@"
+echo "Screenshots: $runs/screenshots/"

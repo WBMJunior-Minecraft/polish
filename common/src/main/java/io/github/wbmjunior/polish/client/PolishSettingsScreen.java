@@ -60,14 +60,15 @@ public final class PolishSettingsScreen extends OptionsSubScreen {
         for (Area area : Area.values()) {
             List<PolishModule> modules = Modules.ALL.stream().filter(m -> m.area() == area).toList();
             if (modules.isEmpty()) continue;
-            this.list.addHeader(Component.translatableWithFallback("polish.area." + area.key(), area.title()));
+            this.list.addSmall(new StringWidget(310, 20, Component.translatableWithFallback("polish.area." + area.key(), area.title()), this.font), null);
             row++;
             for (PolishModule m : modules) {
-                CycleButton<ModuleState> button = CycleButton.<ModuleState>builder(s -> stateText(m, s), Polish.config().stateOf(m))
+                CycleButton<ModuleState> button = CycleButton.<ModuleState>builder(s -> stateText(m, s))
                         .withValues(ModuleState.AUTO, ModuleState.ON, ModuleState.OFF)
+                        .withInitialValue(Polish.config().stateOf(m))
                         .withTooltip(s -> Tooltip.create(rowHelp(m)))
                         .create(moduleName(m), (b, s) -> set(m, s));
-                button.setWidth(310); // a full-width row; 26.1's list has no full-width row for a plain button
+                button.setWidth(310); // a full-width row; the list has none for a plain button
                 this.list.addSmall(button, null);
                 buttons.put(m.id(), button);
                 rowOf.put(button, row++);
@@ -179,7 +180,6 @@ public final class PolishSettingsScreen extends OptionsSubScreen {
     }
 
     public void showForTest(CycleButton<?> button) {
-        int middle = this.list.getY() + this.list.getHeight() / 2;
-        this.list.setScrollAmount(this.list.scrollAmount() + this.list.getRowTop(rowOf.get(button)) - middle);
+        this.list.setScrollAmount(rowOf.get(button) * 25 - this.list.getHeight() / 2.0); // rows are 25 tall
     }
 }

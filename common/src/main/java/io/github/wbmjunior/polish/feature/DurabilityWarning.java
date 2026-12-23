@@ -4,7 +4,7 @@ import io.github.wbmjunior.polish.Polish;
 import io.github.wbmjunior.polish.core.util.DurabilityAlarm;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import io.github.wbmjunior.polish.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;

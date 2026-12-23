@@ -1,10 +1,13 @@
 package io.github.wbmjunior.polish.feature;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
+import io.github.wbmjunior.polish.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.client.renderer.MultiBufferSource;
+import org.joml.Matrix4f;
 
 /**
  * The last line of a paged tooltip: "◀ Page 1 of 2 ▶", then the way to flip pages drawn as a
@@ -46,7 +49,7 @@ final class PageFooter implements ClientTooltipComponent {
     }
 
     @Override
-    public int getHeight(Font font) {
+    public int getHeight() {
         return HEIGHT;
     }
 
@@ -56,12 +59,13 @@ final class PageFooter implements ClientTooltipComponent {
     }
 
     @Override
-    public void extractText(GuiGraphicsExtractor g, Font font, int x, int y) {
-        g.text(font, pageText, x, y + 2, -1, true);
+    public void renderText(Font font, int x, int y, Matrix4f pose, MultiBufferSource.BufferSource buffers) {
+        font.drawInBatch(pageText, x, y + 2, -1, true, pose, buffers, Font.DisplayMode.NORMAL, 0, 15728880);
     }
 
     @Override
-    public void extractImage(Font font, int x, int y, int w, int h, GuiGraphicsExtractor g) {
+    public void renderImage(Font font, int x, int y, GuiGraphics graphics) {
+        GuiGraphicsExtractor g = new GuiGraphicsExtractor(graphics);
         int cx = x + font.width(pageText) + GAP;
         int top = y;
         int capW = capWidth(font);

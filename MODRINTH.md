@@ -5,7 +5,7 @@
      Summary: Vanilla, polished. Small fixes, gentle animations and the information the game already knows, each one a switch you control.
      Categories: Utility, Decoration
      Environment: Client only (server: unsupported, not needed)
-     Loaders: Fabric, NeoForge. Game versions: 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1
+     Loaders: Fabric, NeoForge. Game versions: 1.21.1, 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1
      (the release workflow tags each jar with every release of its line)
      Dependencies: none (Mod Menu optional on Fabric, for the settings screen)
      License: LGPL-3.0-only
@@ -16,7 +16,7 @@
 
 Polish fixes the small things vanilla gets visibly wrong, adds gentle animations where the game jumps, and shows information the game already knows but keeps to itself. Every feature is its own switch.
 
-Minecraft 26.1 to 26.4, on Fabric and NeoForge, with the same features on every version. Client only: it works on any server, and the server never needs it. No other mods required.
+Minecraft 1.21.1 and 26.1 to 26.4, on Fabric and NeoForge, with the same features on every version. Client only: it works on any server, and the server never needs it. No other mods required.
 
 ## Fixes
 

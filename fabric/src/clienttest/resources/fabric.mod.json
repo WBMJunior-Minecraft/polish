@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "polish_clienttest",
+  "version": "1",
+  "name": "Polish client checks",
+  "environment": "client",
+  "mixins": ["polish_clienttest.mixins.json"],
+  "depends": { "polish": "*" }
+}

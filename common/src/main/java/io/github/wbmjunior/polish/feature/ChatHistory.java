@@ -4,7 +4,7 @@ import io.github.wbmjunior.polish.Polish;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
-import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.client.GuiMessage;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -18,7 +18,7 @@ public final class ChatHistory {
     public static final String ID = "comfort.chat_history";
     public static final int VANILLA = 100;
     public static final int KEPT = 1000;
-    static final Component LEFT = Component.translatable("polish.chat_history.left").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
+    static final Component LEFT = Component.translatableWithFallback("polish.chat_history.left", "Left the world").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
 
     private ChatHistory() {}
 
@@ -32,9 +32,9 @@ public final class ChatHistory {
      */
     public static boolean keepOnLeave(ChatComponent chat, List<GuiMessage> all) {
         if (!Polish.on(ID)) return false;
-        io.github.wbmjunior.polish.compat.HudAccess.chatListener().flushQueue();
+        io.github.wbmjunior.polish.compat.HudAccess.chatListener().clearQueue();
         // Leaving can be reported twice; one marker is enough, and none on an empty chat.
-        if (!all.isEmpty() && all.getFirst().content() != LEFT) chat.addClientSystemMessage(LEFT);
+        if (!all.isEmpty() && all.getFirst().content() != LEFT) chat.addMessage(LEFT);
         return true;
     }
 }

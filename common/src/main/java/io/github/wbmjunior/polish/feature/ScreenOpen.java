@@ -2,10 +2,9 @@ package io.github.wbmjunior.polish.feature;
 
 import io.github.wbmjunior.polish.Polish;
 import io.github.wbmjunior.polish.core.util.ScreenEnter;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import io.github.wbmjunior.polish.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import org.joml.Matrix3x2fStack;
 
 import java.lang.ref.WeakReference;
 
@@ -41,7 +40,7 @@ public final class ScreenOpen {
         lastProgress = p;
         float scale = ScreenEnter.scale(p);
         float cx = g.guiWidth() / 2F, cy = g.guiHeight() / 2F;
-        Matrix3x2fStack pose = g.pose();
+        GuiGraphicsExtractor.Pose pose = g.pose();
         pose.pushMatrix();
         pose.translate(cx, cy + ScreenEnter.drop(p));
         pose.scale(scale, scale);

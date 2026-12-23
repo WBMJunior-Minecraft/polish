@@ -1,6 +1,6 @@
 plugins {
     id 'polish.loader-conventions'
-    id 'net.fabricmc.fabric-loom'
+    id 'net.fabricmc.fabric-loom-remap'
 }
 
 repositories {
@@ -11,32 +11,58 @@ repositories {
     }
 }
 
+// The client checks (see common/src/clienttest) live in their own source set, so they never ship in the jar.
+sourceSets {
+    clienttest {
+        java.srcDir(project(':common').file('src/clienttest/java'))
+        resources.srcDir(project(':common').file('src/clienttest/resources'))
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
 dependencies {
-    compileOnly("maven.modrinth:modmenu:${modmenu_version}")
+    modCompileOnly("maven.modrinth:modmenu:${modmenu_version}")
     minecraft("com.mojang:minecraft:${minecraft_version}")
-    implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${fabric_api_version}")
+    mappings(loom.officialMojangMappings())
+    modImplementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
 }
 
 loom {
+    mods {
+        polish { sourceSet sourceSets.main }
+        polish_clienttest { sourceSet sourceSets.clienttest }
+    }
     runs {
         client { client(); setConfigName('Fabric Client'); ideConfigGenerated(true); runDir('runs/client') }
+        // ./gradlew :fabric:runClientTest runs every check in a real client and quits. It needs a display.
+        clientTest {
+            client(); setConfigName('Fabric Client Test'); runDir('runs/clienttest')
+            source sourceSets.clienttest
+            vmArg('-Dpolish.clienttest=true')
+            programArgs('--username', 'Tester')
+        }
     }
 }
 
-// Client GameTests through Fabric API's test support (a real client, run headless under Xvfb).
-fabricApi {
-    configureTests {
-        createSourceSet = true
-        modId = "${mod_id}-test"
-        enableGameTests = false
-        enableClientGameTests = true
-        eula = true
-    }
+// ./gradlew :fabric:runShippedClientTest runs the same checks on the jar that ships, in the game as players
+// have it. The jar is renamed to the game's own class names on the way, which a run from source never tests.
+tasks.register('clienttestJar', Jar) {
+    from sourceSets.clienttest.output
+    archiveClassifier = 'clienttest-dev'
 }
-
-// The in-game checks reach a few game parts that moved between 26.x versions through small
-// helpers, one copy per version, chosen the same way as common/build.gradle's compat areas.
-def minor = (minecraft_version.split('\\.')[1]) as int
-sourceSets.gametest.java.srcDir("src/gametestCompat/gui/${minor >= 4 ? 'mc26_4' : 'pre26_4'}/java")
-sourceSets.gametest.java.srcDir("src/gametestCompat/hud/${minor >= 2 ? 'hud' : 'gui'}/java")
+tasks.register('remapClienttestJar', net.fabricmc.loom.task.RemapJarTask) {
+    inputFile = tasks.named('clienttestJar').flatMap { it.archiveFile }
+    classpath.from(sourceSets.main.compileClasspath, sourceSets.main.output)
+    archiveClassifier = 'clienttest'
+    destinationDirectory = layout.buildDirectory.dir('clienttest')
+}
+tasks.register('runShippedClientTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.from(tasks.named('remapJar'), tasks.named('remapClienttestJar'))
+    jvmArgs.add('-Dpolish.clienttest=true')
+    programArgs.addAll('--username', 'Tester')
+    runDir = file('runs/clienttest')
+    // scripts/run-client-xvfb.sh brings its own display.
+    useXVFB = false
+    outputs.upToDateWhen { false }
+}

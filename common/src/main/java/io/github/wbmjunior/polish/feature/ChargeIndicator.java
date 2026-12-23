@@ -47,7 +47,7 @@ public final class ChargeIndicator {
     private static float cooldown(LocalPlayer player, ItemStack stack) {
         if (stack.isEmpty()) return Float.NaN;
         ItemCooldowns cooldowns = player.getCooldowns();
-        if (!cooldowns.isOnCooldown(stack)) return Float.NaN;
-        return ChargeMeter.cooldown(cooldowns.getCooldownPercent(stack, 0F));
+        if (!cooldowns.isOnCooldown(stack.getItem())) return Float.NaN;
+        return ChargeMeter.cooldown(cooldowns.getCooldownPercent(stack.getItem(), 0F));
     }
 }

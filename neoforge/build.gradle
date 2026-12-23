@@ -3,26 +3,62 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+// The client checks (see common/src/clienttest) live in their own source set, so they never ship in the jar.
+sourceSets {
+    clienttest {
+        java.srcDir(project(':common').file('src/clienttest/java'))
+        resources.srcDir(project(':common').file('src/clienttest/resources'))
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
 neoForge {
     version = project.property('neoforge_version')
     def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
     if (at.exists()) accessTransformers.from(at.absolutePath)
 
+    mods {
+        "${mod_id}" { sourceSet(sourceSets.main) }
+        "${mod_id}_clienttest" { sourceSet(sourceSets.clienttest) }
+    }
+
     runs {
         client {
             client()
+            loadedMods = [mods."${mod_id}"]
             // One game folder per version: a world opened by a newer version won't open in an older one.
             gameDirectory = project.file("runs/client-${minecraft_version}")
             // ./gradlew :neoforge:runClient -PquickPlay="New World" goes straight into that world.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
         }
-    }
-
-    mods {
-        "${mod_id}" { sourceSet(sourceSets.main) }
+        // ./gradlew :neoforge:runClientTest runs every check in a real client and quits. It needs a display.
+        clientTest {
+            client()
+            gameDirectory = project.file('runs/clienttest')
+            sourceSet = sourceSets.clienttest
+            loadedMods = [mods."${mod_id}", mods."${mod_id}_clienttest"]
+            systemProperty('polish.clienttest', 'true')
+            programArguments.addAll('--username', 'Tester')
+        }
+        // ./gradlew :neoforge:runShippedClientTest runs the same checks on the jar that ships, from the mods folder.
+        shippedClientTest {
+            client()
+            gameDirectory = project.file('runs/shipped')
+            loadedMods = []
+            systemProperty('polish.clienttest', 'true')
+            programArguments.addAll('--username', 'Tester')
+        }
     }
 }
 
-// NeoForge's own tooltip method changed with the game's (see common/build.gradle).
-def minor = (minecraft_version.split('\\.')[1]) as int
-sourceSets.main.java.srcDir("src/compat/tooltip/${minor >= 4 ? 'mc26_4' : minor >= 3 ? 'mc26_3' : 'mc26_1'}/java")
+tasks.register('clienttestJar', Jar) {
+    from sourceSets.clienttest.output
+    archiveClassifier = 'clienttest'
+    destinationDirectory = layout.buildDirectory.dir('clienttest')
+}
+def shippedMods = tasks.register('shippedMods', Sync) {
+    from(tasks.named('jar'), tasks.named('clienttestJar'))
+    into(project.file('runs/shipped/mods'))
+}
+tasks.named { it == 'runShippedClientTest' }.configureEach { dependsOn(shippedMods) }

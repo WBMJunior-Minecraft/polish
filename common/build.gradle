@@ -1,5 +1,5 @@
 // Loader-neutral Minecraft code: the bootstrap, settings screen and every
-// module's mixins. Compiled against vanilla 26.x (Mojang names, unobfuscated) through
+// module's mixins. Compiled against vanilla 1.21.1 (Mojang names) through
 // ModDevGradle's vanilla mode, then compiled again into each loader jar.
 plugins {
     id 'polish.java-conventions'
@@ -18,16 +18,6 @@ neoForge {
     def at = file('src/main/resources/META-INF/accesstransformer.cfg')
     if (at.exists()) accessTransformers.from(at.absolutePath)
 }
-
-// Game code that changed between 26.1 and 26.4 lives in src/compat/<area>/<variant>/java, one copy of
-// each class per variant, with the same class names everywhere so the mixin list never changes.
-def minor = (minecraft_version.split('\\.')[1]) as int
-def compat = [
-    gui    : minor >= 4 ? 'mc26_4' : 'pre26_4',     // container screens, merchant, screen and chat drawing
-    hud    : minor >= 2 ? 'hud' : 'gui',            // 26.1 still calls the HUD Gui
-    tooltip: minor >= 4 ? 'mc26_4' : minor >= 3 ? 'mc26_3' : 'mc26_1',
-]
-compat.each { area, variant -> sourceSets.main.java.srcDir("src/compat/${area}/${variant}/java") }
 
 dependencies {
     compileOnly(project(':core'))

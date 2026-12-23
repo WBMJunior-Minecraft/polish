@@ -10,6 +10,11 @@ repositories {
     mavenCentral()
 }
 
+dependencies {
+    // Only the @Nullable annotations; 26.x ships them with the game, 1.21.1 doesn't.
+    compileOnly("org.jspecify:jspecify:${project.property('jspecify_version')}")
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = Integer.parseInt(project.property('java_version').toString())

@@ -2,11 +2,12 @@ package io.github.wbmjunior.polish.feature;
 
 import io.github.wbmjunior.polish.Polish;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
@@ -55,10 +56,12 @@ public final class MouseTweaks {
         return !slot.hasItem() || !slot.mayPlace(slot.getItem());
     }
 
-    /** A stack whose wheel vanilla already uses: a bundle with items picks which one comes out. */
+    /**
+     * A stack the wheel leaves alone. Right-clicking with a 1.21.1 bundle puts what it holds into the slot,
+     * so moving one with clicks would empty it instead. (On 26.x the wheel picks which item comes out.)
+     */
     static boolean wheelBelongsToItem(ItemStack stack) {
-        return stack.is(net.minecraft.tags.ItemTags.BUNDLES)
-                && net.minecraft.world.item.BundleItem.getNumberOfItemsToShow(stack) > 0;
+        return stack.getItem() instanceof net.minecraft.world.item.BundleItem;
     }
 
     private static boolean active(AbstractContainerScreen<?> screen) {
@@ -116,9 +119,9 @@ public final class MouseTweaks {
         if (!slot.mayPickup(Minecraft.getInstance().player) || !slot.mayPlace(carried)) return;
         if (carried.getCount() + there.getCount() > carried.getMaxStackSize()
                 || carried.getCount() + there.getCount() > slot.getMaxStackSize(carried)) return;
-        click(menu, slot, 0, ContainerInput.PICKUP); // the cursor's items join the stack
+        click(menu, slot, 0, ClickType.PICKUP); // the cursor's items join the stack
         if (!menu.getCarried().isEmpty()) return;
-        click(menu, slot, 0, ContainerInput.PICKUP); // and the whole stack comes up
+        click(menu, slot, 0, ClickType.PICKUP); // and the whole stack comes up
         moves++;
     }
 
@@ -151,7 +154,7 @@ public final class MouseTweaks {
         if (hovered == null || !hovered.isActive() || !hovered.hasItem() || !menu.getCarried().isEmpty()) return;
         if (makesFromInputs(hovered)) return;
         if (!dragged.add(hovered)) return;
-        click(menu, hovered, dropButton, ContainerInput.THROW);
+        click(menu, hovered, dropButton, ClickType.THROW);
         dropSwept = true;
         moves++;
     }
@@ -180,7 +183,7 @@ public final class MouseTweaks {
             Slot result = menu.slots.get(2);
             if (!result.hasItem()) break;
             ItemStack before = result.getItem().copy();
-            click(menu, result, 0, ContainerInput.QUICK_MOVE);
+            click(menu, result, 0, ClickType.QUICK_MOVE);
             if (ItemStack.matches(before, result.getItem())) break; // nothing taken: no room left
             bought++;
             refill.run();
@@ -194,7 +197,7 @@ public final class MouseTweaks {
                                  boolean left, boolean shift) {
         if (!active(screen) || !left || !shift || hovered == null || !hovered.isActive()) return false;
         if (!menu.getCarried().isEmpty() || !hovered.hasItem() || makesFromInputs(hovered) || !dragged.add(hovered)) return false;
-        click(menu, hovered, 0, ContainerInput.QUICK_MOVE);
+        click(menu, hovered, 0, ClickType.QUICK_MOVE);
         moves++;
         return true;
     }
@@ -206,12 +209,12 @@ public final class MouseTweaks {
 
     /** Called for each notch of the wheel. Returns true when it used the scroll. */
     public static boolean onScroll(AbstractContainerScreen<?> screen, double amount) {
-        return onScroll(screen, amount, Minecraft.getInstance().hasControlDown());
+        return onScroll(screen, amount, Screen.hasControlDown());
     }
 
     /** Called for each notch of the wheel, with Ctrl's state. Returns true when it used the scroll. */
     public static boolean onScroll(AbstractContainerScreen<?> screen, double amount, boolean ctrl) {
-        if (Minecraft.getInstance().hasShiftDown()) return false; // Shift+scroll flips tooltip pages
+        if (Screen.hasShiftDown()) return false; // Shift+scroll flips tooltip pages
         if (!active(screen) || amount == 0) return false;
         Slot hovered = ((Hovered) screen).polish$hoveredSlot();
         AbstractContainerMenu menu = screen.getMenu();
@@ -236,7 +239,7 @@ public final class MouseTweaks {
             if (!s.mayPickup(Minecraft.getInstance().player) || makesFromInputs(s)) continue;
             boolean mySide = s == hovered || sameSide(menu, s, hovered);
             if (away ? !mySide : !pairs(menu, s, hovered)) continue;
-            click(menu, s, 0, ContainerInput.QUICK_MOVE);
+            click(menu, s, 0, ClickType.QUICK_MOVE);
             any = true;
         }
         return any;
@@ -261,9 +264,9 @@ public final class MouseTweaks {
         if (!from.mayPickup(Minecraft.getInstance().player) || !from.mayPlace(stack)) return false;
         Slot to = target(menu, from, stack);
         if (to == null) return false;
-        click(menu, from, 0, ContainerInput.PICKUP);
-        click(menu, to, 1, ContainerInput.PICKUP);
-        if (!menu.getCarried().isEmpty()) click(menu, from, 0, ContainerInput.PICKUP);
+        click(menu, from, 0, ClickType.PICKUP);
+        click(menu, to, 1, ClickType.PICKUP);
+        if (!menu.getCarried().isEmpty()) click(menu, from, 0, ClickType.PICKUP);
         return true;
     }
 
@@ -283,9 +286,9 @@ public final class MouseTweaks {
             }
         }
         if (from == null) return false;
-        click(menu, from, 0, ContainerInput.PICKUP);
-        click(menu, into, 1, ContainerInput.PICKUP);
-        if (!menu.getCarried().isEmpty()) click(menu, from, 0, ContainerInput.PICKUP);
+        click(menu, from, 0, ClickType.PICKUP);
+        click(menu, into, 1, ClickType.PICKUP);
+        if (!menu.getCarried().isEmpty()) click(menu, from, 0, ClickType.PICKUP);
         return true;
     }
 
@@ -338,9 +341,9 @@ public final class MouseTweaks {
         return false;
     }
 
-    private static void click(AbstractContainerMenu menu, Slot slot, int button, ContainerInput input) {
+    private static void click(AbstractContainerMenu menu, Slot slot, int button, ClickType input) {
         Minecraft mc = Minecraft.getInstance();
-        mc.gameMode.handleContainerInput(menu.containerId, slot.index, button, input, mc.player);
+        mc.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, button, input, mc.player);
     }
 
     /** For the client tests. */

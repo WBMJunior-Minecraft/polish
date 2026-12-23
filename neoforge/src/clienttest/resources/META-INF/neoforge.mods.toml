@@ -1,0 +1,11 @@
+modLoader="lowcodefml"
+loaderVersion="[1,)"
+license="LGPL-3.0-only"
+
+[[mods]]
+modId="polish_clienttest"
+version="1"
+displayName="Polish client checks"
+
+[[mixins]]
+config="polish_clienttest.mixins.json"
