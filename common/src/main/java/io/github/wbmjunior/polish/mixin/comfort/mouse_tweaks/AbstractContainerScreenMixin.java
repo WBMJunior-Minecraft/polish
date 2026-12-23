@@ -83,6 +83,7 @@ abstract class AbstractContainerScreenMixin<T extends AbstractContainerMenu> ext
     private void polish$closed(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
         MouseTweaks.onDropKey(null, false, false);
         MouseTweaks.endCollect();
+        MouseTweaks.spaceRefilled(-1); // a Space still held when the screen closed must not eat a later release
     }
 
     /** For the scroll wheel and mouse moves, which reach the screen through MouseHandler. */

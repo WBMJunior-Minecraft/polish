@@ -97,7 +97,9 @@ public class PolishClientTests implements FabricClientGameTest {
             new Named("ctrlScrollMovesAll", PolishClientTests::ctrlScroll, true),
             new Named("dropKeyDragDrops", PolishClientTests::dropDrag, true),
             new Named("shiftClickTradeRepeats", PolishClientTests::tradeRepeat, true),
-            new Named("spaceRefillsTrade", PolishClientTests::spaceRefill, true)
+            new Named("spaceRefillsTrade", PolishClientTests::spaceRefill, true),
+            new Named("sweepsLeaveCraftingResultAlone", PolishClientTests::resultSlotsLeftAlone, true),
+            new Named("wheelOverBundleIsVanilla", PolishClientTests::bundleScroll, true)
     );
 
     @Override
@@ -793,6 +795,103 @@ public class PolishClientTests implements FabricClientGameTest {
         check(got[0] == 6 && got[1] == 8, "one Shift-click bought " + got[0] + " emeralds and left " + got[1] + " wheat, expected 6 and 8");
     }
 
+
+    /** Puts one oak log in the 2x2 grid, so the result slot offers 4 planks. */
+    private static void logInGrid(ClientGameTestContext context) {
+        context.runOnClient(c -> {
+            var menu = c.player.inventoryMenu;
+            c.gameMode.handleContainerInput(menu.containerId, 36, 1, ContainerInput.PICKUP, c.player); // half of 2 logs
+            c.gameMode.handleContainerInput(menu.containerId, 1, 0, ContainerInput.PICKUP, c.player);
+        });
+        context.waitTicks(3);
+    }
+
+    /** Oak logs and planks the player has anywhere in the inventory screen, the grid included. */
+    private static int[] logsAndPlanks(ClientGameTestContext context, TestSingleplayerContext world) {
+        return world.getServer().computeOnServer(server -> {
+            var player = server.getPlayerList().getPlayers().getFirst();
+            int logs = 0, planks = 0;
+            for (var slot : player.inventoryMenu.slots) {
+                if (slot.index == 0) continue; // the result slot shows planks that aren't made yet
+                if (slot.getItem().is(Items.OAK_LOG)) logs += slot.getItem().getCount();
+                if (slot.getItem().is(Items.OAK_PLANKS)) planks += slot.getItem().getCount();
+            }
+            var carried = player.inventoryMenu.getCarried();
+            if (carried.is(Items.OAK_PLANKS)) planks += carried.getCount();
+            return new int[] {logs, planks};
+        });
+    }
+
+    /**
+     * Ctrl+scroll, a Shift drag and a drop-key sweep that pass the crafting result must not craft:
+     * taking from a result slot uses up the ingredients.
+     */
+    static void resultSlotsLeftAlone(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("item replace entity @p hotbar.0 with minecraft:oak_log 2");
+        world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:dirt 3");
+        world.getServer().runCommand("item replace entity @p hotbar.2 with minecraft:dirt 3");
+        world.getServer().runCommand("item replace entity @p inventory.0 with minecraft:oak_planks 5");
+        context.waitTicks(3);
+        openInventory(context);
+        logInGrid(context);
+        boolean resultShown = context.computeOnClient(c -> c.player.inventoryMenu.slots.get(0).getItem().is(Items.OAK_PLANKS));
+
+        // Ctrl+scroll up over the planks: matching planks come to them, but the result slot must not be one.
+        hover(context, 9);
+        context.runOnClient(c -> MouseTweaks.onScroll((InventoryScreen) c.gui.screen(), 1, true));
+        context.waitTicks(3);
+        int[] afterWheel = logsAndPlanks(context, world);
+
+        // A Shift drag from the dirt across the result slot.
+        MouseButtonInfo shiftLeft = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 1);
+        hover(context, 37);
+        context.runOnClient(c -> c.gui.screen().mouseClicked(mouse(c, shiftLeft), false));
+        context.waitTicks(2);
+        hover(context, 0);
+        context.runOnClient(c -> c.gui.screen().mouseDragged(mouse(c, shiftLeft), 0, -18));
+        context.waitTicks(2);
+        context.runOnClient(c -> c.gui.screen().mouseReleased(mouse(c, shiftLeft)));
+        context.waitTicks(3);
+        int[] afterDrag = logsAndPlanks(context, world);
+
+        // A drop-key sweep from the other dirt across the result slot.
+        hover(context, 38);
+        context.getInput().holdKey(o -> o.keyDrop);
+        context.waitTicks(2);
+        hover(context, 0);
+        context.getInput().releaseKey(o -> o.keyDrop);
+        context.waitTicks(3);
+        int[] afterSweep = logsAndPlanks(context, world);
+        int droppedPlanks = world.getServer().computeOnServer(server -> {
+            var player = server.getPlayerList().getPlayers().getFirst();
+            int n = 0;
+            for (var e : player.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(8))) {
+                if (e.getItem().is(Items.OAK_PLANKS)) n += e.getItem().getCount();
+            }
+            return n;
+        });
+        closeAndClear(context, world);
+        check(resultShown, "the log in the grid did not show planks in the result slot");
+        check(afterWheel[0] == 2 && afterWheel[1] == 5, "Ctrl+scroll crafted: " + afterWheel[0] + " logs and " + afterWheel[1] + " planks, expected 2 and 5");
+        check(afterDrag[0] == 2 && afterDrag[1] == 5, "the Shift drag crafted: " + afterDrag[0] + " logs and " + afterDrag[1] + " planks, expected 2 and 5");
+        check(afterSweep[0] == 2 && afterSweep[1] == 5 && droppedPlanks == 0,
+                "the drop-key sweep crafted: " + afterSweep[0] + " logs, " + afterSweep[1] + " planks, " + droppedPlanks + " planks dropped, expected 2, 5, 0");
+    }
+
+    /** The wheel over a bundle that holds items picks which item comes out, as in vanilla; it must not move the bundle. */
+    static void bundleScroll(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("item replace entity @p inventory.0 with minecraft:bundle[bundle_contents=[{id:\"minecraft:diamond\",count:3},{id:\"minecraft:emerald\",count:2}]]");
+        context.waitTicks(3);
+        openInventory(context);
+        hover(context, 9);
+        boolean used = context.computeOnClient(c -> MouseTweaks.onScroll((InventoryScreen) c.gui.screen(), -1, false));
+        context.waitTicks(3);
+        boolean stillThere = context.computeOnClient(c -> c.player.inventoryMenu.slots.get(9).getItem().is(Items.BUNDLE));
+        closeAndClear(context, world);
+        check(!used && stillThere, "the wheel over a full bundle " + (used ? "was taken by Polish" : "was left alone") + " and the bundle " + (stillThere ? "stayed" : "moved"));
+    }
 
     /** After a trade is taken, Space puts the payment back for the same trade, even with the trade button focused. */
     static void spaceRefill(ClientGameTestContext context, TestSingleplayerContext world) {

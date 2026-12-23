@@ -84,6 +84,26 @@ class CoreTest {
     }
 
     @Test
+    void damagedSettingsFileIsReportedNotThrown(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        // A broken unicode escape makes java.util.Properties throw IllegalArgumentException, which
+        // the mod's loader (run while mixins load) did not catch: the game would not start.
+        java.nio.file.Files.writeString(dir.resolve(PolishConfig.FILE_NAME), "module.anim.chat_slide=off\nbad=\\" + "u" + "ZZ\n");
+        assertThrows(java.io.IOException.class, () -> PolishConfig.load(dir));
+        // The damaged file is set aside, not overwritten by the next save.
+        java.nio.file.Path aside = PolishConfig.setAside(dir);
+        assertNotNull(aside);
+        assertTrue(java.nio.file.Files.exists(aside));
+        assertFalse(java.nio.file.Files.exists(dir.resolve(PolishConfig.FILE_NAME)));
+        assertTrue(java.nio.file.Files.readString(aside).contains("chat_slide=off"));
+    }
+
+    @Test
+    void emptySettingsFileMeansDefaults(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Files.writeString(dir.resolve(PolishConfig.FILE_NAME), "");
+        assertEquals(ModuleState.AUTO, PolishConfig.load(dir).stateOf(CHAT));
+    }
+
+    @Test
     void tooltipWidthPicksTheRoomierSide() {
         assertEquals(400 - 12 - 4, TooltipFit.availableWidth(800, 400));
         assertEquals(800 - 112 - 4, TooltipFit.availableWidth(800, 100));

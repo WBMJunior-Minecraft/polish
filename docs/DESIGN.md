@@ -185,3 +185,18 @@ letting go of Space over a focused slot clicks it, and after clicking the result
 focus, so without this a refill also took one more trade (seen on NeoForge, caught by the new
 in-game check). Enter still presses a focused button. Informed Villagers' haggle buttons are drawn,
 not focusable, and work as before. 1.0.0 was not tagged yet, so this goes in 1.0.0.
+
+## Bug hunt before 1.0.0 (Dec 22)
+
+Each reproduced by a test that failed before the fix:
+- A broken unicode escape in polish.properties made java.util.Properties throw IllegalArgumentException
+  while mixins loaded, so the game would not start. Now reported as unreadable: defaults are used and
+  the file is kept as polish.properties.bad (core test). Saving falls back to a plain move where the
+  file system can't move atomically.
+- Ctrl+scroll up over a stack in the inventory crafted from the 2x2 result slot when it showed the same
+  item, using up the log (in-game check). Shift drags and drop-key sweeps had the same opening (quick-move
+  or throw on a result slot), so all three now skip result slots that are made from other slots
+  (Slot.Section.RESULT that can't take items back; furnace output and brewing bottles stay in play).
+- The wheel over a bundle with items is vanilla's way to pick which item comes out; Polish took it and
+  moved the bundle instead (in-game check).
+Also: a Space press still held when the trade screen closed no longer eats a later Space release.

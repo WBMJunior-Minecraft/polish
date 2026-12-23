@@ -10,6 +10,7 @@ import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Properties;
@@ -36,7 +37,28 @@ public final class PolishConfig {
     public static PolishConfig load(Path dir) throws IOException {
         Path file = dir.resolve(FILE_NAME);
         if (!Files.exists(file)) return defaults();
-        return parse(Files.newBufferedReader(file, StandardCharsets.UTF_8));
+        try {
+            return parse(Files.newBufferedReader(file, StandardCharsets.UTF_8));
+        } catch (IllegalArgumentException e) {
+            // java.util.Properties throws this for a broken unicode escape: report it like any other unreadable file.
+            throw new IOException(FILE_NAME + " is damaged: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Moves a settings file that could not be read to polish.properties.bad (replacing an older
+     * one), so the next save starts clean without destroying what was there. Returns where it
+     * went, or null when there was nothing to move or the move failed.
+     */
+    public static Path setAside(Path dir) {
+        Path file = dir.resolve(FILE_NAME);
+        if (!Files.exists(file)) return null;
+        Path aside = dir.resolve(FILE_NAME + ".bad");
+        try {
+            return Files.move(file, aside, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     public static PolishConfig parse(String text) {
@@ -99,6 +121,10 @@ public final class PolishConfig {
         Files.createDirectories(file.getParent());
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         Files.writeString(tmp, render(), StandardCharsets.UTF_8);
-        Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        try {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 }
