@@ -47,6 +47,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -89,6 +90,7 @@ public class PolishClientTests implements FabricClientGameTest {
             new Named("screensEaseIn", PolishClientTests::screenOpen, true),
             new Named("itemsSlideBetweenSlots", PolishClientTests::itemSlide, true),
             new Named("chatKeptOnLeaving", PolishClientTests::chatHistory, true),
+            new Named("textsReadWithoutLanguageFile", PolishClientTests::noLanguageFile, true),
             new Named("scrollMovesOneItem", PolishClientTests::mouseScroll, true),
             new Named("shiftDragMovesStacks", PolishClientTests::shiftDrag, true),
             new Named("longTitlesScroll", PolishClientTests::titleScroll, true),
@@ -500,6 +502,53 @@ public class PolishClientTests implements FabricClientGameTest {
         check(left.getFirst().content().getString().equals("Left the world"), "newest line was " + left.getFirst().content().getString());
         check(!left.get(1).content().getString().equals("Left the world"), "the marker was added twice");
         check(ChatHistory.KEPT == 1000, "limit changed");
+    }
+
+    /**
+     * On Fabric without Fabric API the game never loads a mod's language file, so every text needs its
+     * English wording built in. This test runs with Fabric API, so it takes Polish's lines away instead.
+     */
+    static void noLanguageFile(ClientGameTestContext context, TestSingleplayerContext world) {
+        int h = context.computeOnClient(c -> c.getWindow().getGuiScaledHeight());
+        int w = context.computeOnClient(c -> c.getWindow().getGuiScaledWidth());
+        Language real = context.computeOnClient(c -> Language.getInstance());
+        List<String> wrong = new ArrayList<>();
+        try {
+            context.runOnClient(c -> Language.inject(new WithoutPolish(real)));
+            String left = context.computeOnClient(c -> {
+                TestHud.hud(c).getChat().addClientSystemMessage(Component.literal("Something to leave behind"));
+                TestHud.hud(c).onDisconnected();
+                return ((ChatComponentAccessor) TestHud.hud(c).getChat()).polish$allMessages().getFirst().content().getString();
+            });
+            if (!left.equals("Left the world")) wrong.add("leaving a world shows " + left);
+
+            List<Component> tall = new ArrayList<>();
+            for (int i = 0; i < 60; i++) tall.add(Component.literal("Line " + (i + 1) + " of a very tall tooltip"));
+            context.setScreen(() -> new TooltipScreen(tall, w / 2, h / 2));
+            context.waitTicks(3);
+            context.takeScreenshot("polish-tooltip-no-language-file");
+            String line = context.computeOnClient(c -> TooltipFitter.lastFooterLine());
+            String key = context.computeOnClient(c -> TooltipFitter.lastFooterKey());
+            if (line == null || !line.contains("Page 1 of ")) wrong.add("the page line shows " + line);
+            if (!"Shift".equals(key)) wrong.add("the page line's key shows " + key);
+        } finally {
+            context.runOnClient(c -> Language.inject(real));
+            context.setScreen(() -> null);
+            context.waitTicks(2);
+        }
+        check(wrong.isEmpty(), String.join("; ", wrong));
+    }
+
+    /** The game's language with Polish's lines missing. */
+    private static final class WithoutPolish extends Language {
+        private final Language real;
+
+        WithoutPolish(Language real) { this.real = real; }
+
+        @Override public String getOrDefault(String key, String fallback) { return has(key) ? real.getOrDefault(key, fallback) : fallback; }
+        @Override public boolean has(String key) { return !key.startsWith("polish.") && real.has(key); }
+        @Override public boolean isDefaultRightToLeft() { return real.isDefaultRightToLeft(); }
+        @Override public net.minecraft.util.FormattedCharSequence getVisualOrder(net.minecraft.network.chat.FormattedText text) { return real.getVisualOrder(text); }
     }
 
     /** Moves the real mouse over a slot of the open inventory screen (menu slot index). */
