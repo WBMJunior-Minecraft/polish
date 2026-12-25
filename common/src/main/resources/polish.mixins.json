@@ -25,6 +25,7 @@
     "comfort.chat_history.ChatComponentAccessor",
     "comfort.chat_history.ChatComponentMixin",
     "comfort.mouse_tweaks.AbstractContainerScreenMixin",
+    "comfort.mouse_tweaks.AbstractFurnaceMenuMixin",
     "comfort.mouse_tweaks.MouseHandlerMixin",
     "comfort.mouse_tweaks.MerchantScreenMixin",
     "fixes.tooltip_fit.MouseHandlerMixin",

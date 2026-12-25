@@ -19,7 +19,6 @@ public final class ScreenOpen {
     private static WeakReference<Screen> current = new WeakReference<>(null);
     private static long openedNanos;
     private static int moving;
-    private static int held;
     private static float lastProgress = 1F;
 
     private ScreenOpen() {}
@@ -55,18 +54,16 @@ public final class ScreenOpen {
         moving--;
     }
 
-    /** The dim behind a screen is drawn without the movement, so the world does not shift. */
-    public static void backgroundStart(GuiGraphicsExtractor g) {
-        if (moving <= 0) return;
+    /** The dim behind a screen is drawn without the movement, so the world does not shift. True if {@link #backgroundEnd} must run. */
+    public static boolean backgroundStart(GuiGraphicsExtractor g) {
+        if (moving <= 0) return false;
         g.pose().pushMatrix();
         g.pose().identity();
-        held++;
+        return true;
     }
 
     public static void backgroundEnd(GuiGraphicsExtractor g) {
-        if (held <= 0) return;
         g.pose().popMatrix();
-        held--;
     }
 
     /** For the client tests: 0 just opened, 1 in place. */
