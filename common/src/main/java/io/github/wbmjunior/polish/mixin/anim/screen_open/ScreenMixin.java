@@ -1,5 +1,6 @@
 package io.github.wbmjunior.polish.mixin.anim.screen_open;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.wbmjunior.polish.compat.GuiGraphicsExtractor;
@@ -8,8 +9,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** On 1.21.1 a screen draws its own background, so the whole screen moves and the dim is held still. */
 @Mixin(Screen.class)
@@ -26,13 +25,15 @@ abstract class ScreenMixin {
         }
     }
 
-    @Inject(method = "renderTransparentBackground(Lnet/minecraft/client/gui/GuiGraphics;)V", at = @At("HEAD"))
-    private void polish$holdDim(GuiGraphics graphics, CallbackInfo ci) {
-        ScreenOpen.backgroundStart(new GuiGraphicsExtractor(graphics));
-    }
-
-    @Inject(method = "renderTransparentBackground(Lnet/minecraft/client/gui/GuiGraphics;)V", at = @At("TAIL"))
-    private void polish$releaseDim(GuiGraphics graphics, CallbackInfo ci) {
-        ScreenOpen.backgroundEnd(new GuiGraphicsExtractor(graphics));
+    /** Wrapped whole, so it comes out even when another mod skips the dim (blur mods do). */
+    @WrapMethod(method = "renderTransparentBackground(Lnet/minecraft/client/gui/GuiGraphics;)V")
+    private void polish$holdDim(GuiGraphics graphics, Operation<Void> original) {
+        GuiGraphicsExtractor g = new GuiGraphicsExtractor(graphics);
+        boolean held = ScreenOpen.backgroundStart(g);
+        try {
+            original.call(graphics);
+        } finally {
+            if (held) ScreenOpen.backgroundEnd(g);
+        }
     }
 }

@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "io.github.wbmjunior.polish.clienttest.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["GuiAccessor", "InputConstantsMixin", "MinecraftMixin", "MouseHandlerInvoker"],
+  "client": ["GuiAccessor", "InputConstantsMixin", "MinecraftMixin", "MouseHandlerInvoker", "ScreenEarlyMixin", "ScreenLateMixin"],
   "injectors": { "defaultRequire": 1 }
 }
