@@ -25,6 +25,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(MerchantScreen.class)
 abstract class MerchantScreenMixin extends AbstractContainerScreen<MerchantMenu> {
+    @Shadow private int shopItem;
+
     @Shadow private void postButtonClick() {}
 
     @Unique private boolean polish$shiftClick;
@@ -51,7 +53,7 @@ abstract class MerchantScreenMixin extends AbstractContainerScreen<MerchantMenu>
         if (!polish$shiftClick || polish$repeating) return;
         polish$repeating = true;
         try {
-            MouseTweaks.repeatTrade(menu, this::postButtonClick);
+            MouseTweaks.repeatTrade(menu, shopItem, this::postButtonClick);
         } finally {
             polish$repeating = false;
             polish$shiftClick = false;
