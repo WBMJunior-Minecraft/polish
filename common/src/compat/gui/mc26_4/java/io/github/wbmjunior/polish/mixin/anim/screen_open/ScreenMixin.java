@@ -1,5 +1,6 @@
 package io.github.wbmjunior.polish.mixin.anim.screen_open;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.wbmjunior.polish.feature.ScreenOpen;
@@ -7,8 +8,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Screen.class)
 abstract class ScreenMixin {
@@ -24,13 +23,14 @@ abstract class ScreenMixin {
         }
     }
 
-    @Inject(method = "extractBackground", at = @At("HEAD"))
-    private void polish$holdDim(GuiGraphicsExtractor g, CallbackInfo ci) {
-        ScreenOpen.backgroundStart(g);
-    }
-
-    @Inject(method = "extractBackground", at = @At("TAIL"))
-    private void polish$releaseDim(GuiGraphicsExtractor g, CallbackInfo ci) {
-        ScreenOpen.backgroundEnd(g);
+    /** Wrapped whole, so it comes out even when another mod skips the background (blur mods do). */
+    @WrapMethod(method = "extractBackground")
+    private void polish$holdDim(GuiGraphicsExtractor g, Operation<Void> original) {
+        boolean held = ScreenOpen.backgroundStart(g);
+        try {
+            original.call(g);
+        } finally {
+            if (held) ScreenOpen.backgroundEnd(g);
+        }
     }
 }

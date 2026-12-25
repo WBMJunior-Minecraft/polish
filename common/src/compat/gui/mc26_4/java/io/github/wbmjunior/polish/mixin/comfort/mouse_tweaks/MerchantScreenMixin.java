@@ -42,7 +42,7 @@ abstract class MerchantScreenMixin {
         if (!polish$shiftClick || polish$repeating) return;
         polish$repeating = true;
         try {
-            MouseTweaks.repeatTrade((MerchantMenu) ((MerchantScreen) (Object) this).getMenu(), () -> selectTrade(index));
+            MouseTweaks.repeatTrade((MerchantMenu) ((MerchantScreen) (Object) this).getMenu(), index, () -> selectTrade(index));
         } finally {
             polish$repeating = false;
             polish$shiftClick = false;
