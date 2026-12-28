@@ -11,6 +11,7 @@ import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.trading.MerchantOffer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
@@ -172,13 +173,21 @@ public final class MouseTweaks {
         return true;
     }
 
-    /** Makes the trade whose inputs are in the merchant's payment slots again and again. */
-    public static int repeatTrade(net.minecraft.world.inventory.MerchantMenu menu, Runnable refill) {
+    /**
+     * Makes the picked trade again and again. For the first trade in the list the game treats the pick as "none",
+     * and offers whatever other trade the payment is enough for once this one can't be paid, so check each time.
+     */
+    public static int repeatTrade(net.minecraft.world.inventory.MerchantMenu menu, int picked, Runnable refill) {
         if (!Polish.on(ID)) return 0;
         int bought = 0;
         for (int i = 0; i < 64; i++) {
             Slot result = menu.slots.get(2);
-            if (!result.hasItem()) break;
+            if (!result.hasItem() || picked < 0 || picked >= menu.getOffers().size()) break;
+            MerchantOffer offer = menu.getOffers().get(picked);
+            ItemStack first = menu.slots.get(0).getItem(), second = menu.slots.get(1).getItem();
+            // The game takes the payment in either order.
+            if (offer.isOutOfStock() || !offer.satisfiedBy(first, second) && !offer.satisfiedBy(second, first)) break;
+            if (!ItemStack.isSameItemSameComponents(offer.getResult(), result.getItem())) break;
             ItemStack before = result.getItem().copy();
             click(menu, result, 0, ContainerInput.QUICK_MOVE);
             if (ItemStack.matches(before, result.getItem())) break; // nothing taken: no room left
@@ -204,9 +213,31 @@ public final class MouseTweaks {
         @Nullable Slot polish$hoveredSlot();
     }
 
-    /** Called for each notch of the wheel. Returns true when it used the scroll. */
-    public static boolean onScroll(AbstractContainerScreen<?> screen, double amount) {
-        return onScroll(screen, amount, Minecraft.getInstance().hasControlDown());
+    /** Part of a notch from a touchpad or a free-spinning wheel, which send many small steps. */
+    private static double partOfNotch;
+    /** The slot those small steps were over. */
+    private static @Nullable Slot partOver;
+
+    /**
+     * Called for each step of the wheel, as the mouse sent it. Small steps add up to a notch, as they do over
+     * the hotbar. Returns true when it used the scroll.
+     */
+    public static boolean onWheel(AbstractContainerScreen<?> screen, double step) {
+        Slot hovered = active(screen) && !Minecraft.getInstance().hasShiftDown() ? ((Hovered) screen).polish$hoveredSlot() : null;
+        if (hovered != partOver || Math.signum(step) != Math.signum(partOfNotch)) partOfNotch = 0;
+        partOver = hovered;
+        partOfNotch += step;
+        if (Math.abs(partOfNotch) >= 1) {
+            partOfNotch %= 1;
+            return onScroll(screen, step, Minecraft.getInstance().hasControlDown());
+        }
+        // On the way to a notch that will move something, the screen must not scroll as well.
+        return hovered != null && usesWheel(screen, hovered);
+    }
+
+    private static boolean usesWheel(AbstractContainerScreen<?> screen, Slot hovered) {
+        return hovered.isActive() && screen.getMenu().getCarried().isEmpty() && hovered.hasItem()
+                && !wheelBelongsToItem(hovered.getItem()) && !makesFromInputs(hovered);
     }
 
     /** Called for each notch of the wheel, with Ctrl's state. Returns true when it used the scroll. */
@@ -215,9 +246,7 @@ public final class MouseTweaks {
         if (!active(screen) || amount == 0) return false;
         Slot hovered = ((Hovered) screen).polish$hoveredSlot();
         AbstractContainerMenu menu = screen.getMenu();
-        if (hovered == null || !hovered.isActive()) return false;
-        if (!menu.getCarried().isEmpty() || !hovered.hasItem()) return false;
-        if (wheelBelongsToItem(hovered.getItem()) || makesFromInputs(hovered)) return false;
+        if (hovered == null || !usesWheel(screen, hovered)) return false;
         boolean moved = ctrl ? moveAll(menu, hovered, amount < 0)
                 : amount < 0 ? push(menu, hovered) : pull(menu, hovered);
         if (moved) moves++;
@@ -293,7 +322,7 @@ public final class MouseTweaks {
     private static @Nullable Slot target(AbstractContainerMenu menu, Slot from, ItemStack stack) {
         Slot empty = null;
         for (Slot s : menu.slots) {
-            if (s == from || !s.isActive() || !pairs(menu, from, s) || !s.mayPlace(stack)) continue;
+            if (s == from || !s.isActive() || !pairs(menu, from, s) || !s.mayPlace(stack) || !furnaceTakes(menu, s, stack)) continue;
             ItemStack there = s.getItem();
             if (there.isEmpty()) {
                 if (empty == null) empty = s;
@@ -302,6 +331,22 @@ public final class MouseTweaks {
             }
         }
         return empty;
+    }
+
+    /**
+     * A furnace's top slot lets a player put anything in it by hand, but Shift-click puts only what can be
+     * smelted there, and fuel below. The wheel goes by the same rule.
+     */
+    private static boolean furnaceTakes(AbstractContainerMenu menu, Slot to, ItemStack stack) {
+        if (!(menu instanceof FurnaceRules furnace) || kind(to) != Kind.STORAGE) return true;
+        return furnace.polish$canSmelt(stack) ? to.index == 0 : to.index == 1 && furnace.polish$isFuel(stack);
+    }
+
+    /** Added to AbstractFurnaceMenu by a mixin. */
+    public interface FurnaceRules {
+        boolean polish$canSmelt(ItemStack stack);
+
+        boolean polish$isFuel(ItemStack stack);
     }
 
     /**

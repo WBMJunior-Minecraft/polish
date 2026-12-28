@@ -59,6 +59,7 @@ abstract class AbstractContainerScreenMixin<T extends AbstractContainerMenu> ext
         if (MouseTweaks.endCollect()) {
             quickCraftSlots.clear();
             setQuickCrafting(false);
+            setDragging(false); // what the screen's own release would do first
             cir.setReturnValue(true);
         }
     }
