@@ -101,7 +101,11 @@ public class PolishClientTests {
             new Named("shiftClickTradeRepeats", PolishClientTests::tradeRepeat, true),
             new Named("spaceRefillsTrade", PolishClientTests::spaceRefill, true),
             new Named("sweepsLeaveCraftingResultAlone", PolishClientTests::resultSlotsLeftAlone, true),
-            new Named("wheelLeavesBundlesAlone", PolishClientTests::bundleScroll, true)
+            new Named("wheelLeavesBundlesAlone", PolishClientTests::bundleScroll, true),
+            new Named("shiftClickTradeKeepsToItsTrade", PolishClientTests::tradeOnlyThePicked, true),
+            new Named("wheelFeedsFurnaceLikeShiftClick", PolishClientTests::furnaceScroll, true),
+            new Named("touchpadScrollsInWholeNotches", PolishClientTests::smoothScroll, true),
+            new Named("dimSurvivesOtherMods", PolishClientTests::dimCancelled, true)
     );
 
     public void runTest(ClientGameTestContext context) {
@@ -822,6 +826,150 @@ public class PolishClientTests {
         check(got[0] == 6 && got[1] == 8, "one Shift-click bought " + got[0] + " emeralds and left " + got[1] + " wheat, expected 6 and 8");
     }
 
+
+    /**
+     * The first trade in the list. When its payment runs out, what's left can be enough for another trade of the
+     * same villager, and the game then offers that one. Shift-click must not go on and buy it.
+     */
+    static void tradeOnlyThePicked(ClientGameTestContext context, TestSingleplayerContext world) {
+        int[] some = buyFirst(context, world, 25);
+        int[] none = buyFirst(context, world, 5);
+        check(some[0] == 1 && some[1] == 5 && some[2] == 0, "with 25 emeralds, one Shift-click on the diamond trade got " + some[0]
+                + " diamonds and " + some[2] + " bread and left " + some[1] + " emeralds, expected 1, 0 and 5");
+        check(none[0] == 0 && none[1] == 5 && none[2] == 0, "with 5 emeralds, one Shift-click on the diamond trade got " + none[0]
+                + " diamonds and " + none[2] + " bread and left " + none[1] + " emeralds, expected 0, 0 and 5");
+    }
+
+    /** Shift-clicks "20 emeralds for a diamond" at a villager that also sells bread for 5. Returns diamonds, emeralds, bread. */
+    private static int[] buyFirst(ClientGameTestContext context, TestSingleplayerContext world, int emeralds) {
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("give @p minecraft:emerald " + emeralds);
+        context.waitTicks(3);
+        world.getServer().runOnServer(server -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            Villager villager = TestHud.villager().create(player.level());
+            villager.setNoAi(true);
+            villager.setPos(player.getX() + 1, player.getY(), player.getZ());
+            player.level().addFreshEntity(villager);
+            villager.getOffers().clear();
+            villager.getOffers().add(new MerchantOffer(new ItemCost(Items.EMERALD, 20), new ItemStack(Items.DIAMOND), 12, 1, 0.05f));
+            villager.getOffers().add(new MerchantOffer(new ItemCost(Items.EMERALD, 5), new ItemStack(Items.BREAD), 12, 1, 0.05f));
+            villager.mobInteract(player, InteractionHand.MAIN_HAND);
+        });
+        context.waitTicks(20);
+        MouseButtonInfo shiftLeft = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 1);
+        context.runOnClient(c -> {
+            Screen screen = TestHud.screen(c);
+            double x = (screen.width - 276) / 2.0 + 5 + 44, y = (screen.height - 166) / 2.0 + 18 + 10;
+            TestGui.mouseClicked(screen, new MouseButtonEvent(x, y, shiftLeft));
+            TestGui.mouseReleased(screen, new MouseButtonEvent(x, y, shiftLeft));
+        });
+        context.waitTicks(10);
+        context.runOnClient(c -> c.player.closeContainer()); // the payment comes back from the trade slots
+        context.waitTicks(5);
+        int[] got = world.getServer().computeOnServer(server -> {
+            var inv = server.getPlayerList().getPlayers().getFirst().getInventory();
+            return new int[] {inv.countItem(Items.DIAMOND), inv.countItem(Items.EMERALD), inv.countItem(Items.BREAD)};
+        });
+        world.getServer().runCommand("kill @e[type=villager]");
+        closeAndClear(context, world);
+        return got;
+    }
+
+    /** The wheel puts things in a furnace where Shift-click would: ore on top, coal below, dirt nowhere. */
+    static void furnaceScroll(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("setblock 2 200 2 minecraft:furnace");
+        world.getServer().runCommand("item replace entity @p hotbar.0 with minecraft:coal 4");
+        world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:dirt 4");
+        world.getServer().runCommand("item replace entity @p hotbar.2 with minecraft:raw_iron 4");
+        world.getServer().runOnServer(server -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            var pos = new net.minecraft.core.BlockPos(2, 200, 2);
+            player.openMenu(player.level().getBlockState(pos).getMenuProvider(player.level(), pos));
+        });
+        context.waitTicks(20);
+        String[] seen = new String[3];
+        for (int i = 0; i < 3; i++) {
+            hoverMenu(context, 30 + i); // the furnace's three slots, 27 inventory slots, then the hotbar
+            context.getInput().scroll(-1);
+            context.waitTicks(4);
+            seen[i] = world.getServer().computeOnServer(server -> {
+                var slots = server.getPlayerList().getPlayers().getFirst().containerMenu.slots;
+                return slots.get(0).getItem() + " over " + slots.get(1).getItem();
+            });
+        }
+        closeAndClear(context, world);
+        world.getServer().runCommand("setblock 2 200 2 minecraft:air");
+        String air = ItemStack.EMPTY.toString();
+        check(seen[0].equals(air + " over 1 minecraft:coal"), "one notch over coal left the furnace with " + seen[0]);
+        check(seen[1].equals(seen[0]), "one notch over dirt left the furnace with " + seen[1]);
+        // The iron starts it, which uses up the coal.
+        check(seen[2].startsWith("1 minecraft:raw_iron over "), "one notch over raw iron left the furnace with " + seen[2]);
+    }
+
+    /** As {@link #hover}, for whatever menu is open. */
+    private static void hoverMenu(ClientGameTestContext context, int slotIndex) {
+        double[] at = context.computeOnClient(c -> {
+            var screen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) TestHud.screen(c);
+            var slot = screen.getMenu().slots.get(slotIndex);
+            double scale = c.getWindow().getGuiScale();
+            return new double[] {((screen.width - 176) / 2 + slot.x + 8) * scale, ((screen.height - 166) / 2 + slot.y + 8) * scale};
+        });
+        context.getInput().setCursorPos(at[0], at[1]);
+        context.waitTicks(3);
+    }
+
+    /** A touchpad or a free-spinning wheel sends many small steps for what a normal wheel calls one notch. */
+    static void smoothScroll(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("give @p minecraft:diamond 20");
+        context.waitTicks(3);
+        openInventory(context);
+        hover(context, 36);
+        for (int i = 0; i < 8; i++) context.getInput().scroll(-0.125);
+        context.waitTicks(5);
+        int afterOne = count(context, 36);
+        for (int i = 0; i < 7; i++) context.getInput().scroll(-0.125);
+        for (int i = 0; i < 8; i++) context.getInput().scroll(0.125);
+        context.waitTicks(5);
+        int afterTurn = count(context, 36);
+        context.getInput().scroll(-1);
+        context.waitTicks(5);
+        int afterNotch = count(context, 36);
+        closeAndClear(context, world);
+        check(afterOne == 19, "one notch sent in 8 small steps moved " + (20 - afterOne) + " diamonds, expected 1");
+        check(afterTurn == 20, "turning back left " + afterTurn + " diamonds, expected 20");
+        check(afterNotch == 19, "a plain notch after that left " + afterNotch + " diamonds, expected 19");
+    }
+
+    /** Another mod can skip the dim behind a screen halfway (blur mods do). The screen must still come out right. */
+    static void dimCancelled(ClientGameTestContext context, TestSingleplayerContext world) {
+        List<String> problems = new ArrayList<>();
+        for (int turn = 1; turn <= 2; turn++) {
+            int now = turn;
+            context.runOnClient(c -> TestHud.setScreen(c, new InventoryScreen(c.player)));
+            // Drawn here one after the other, so a position left behind or taken twice shows up at once.
+            context.runOnClient(c -> {
+                var graphics = new net.minecraft.client.gui.GuiGraphics(c, c.renderBuffers().bufferSource());
+                Screen screen = TestHud.screen(c);
+                try {
+                    SkipDim.turn = now;
+                    screen.renderWithTooltip(graphics, 0, 0, 0);
+                    if (!graphics.pose().clear()) problems.add("mod " + now + " skipping the dim left a position behind");
+                    SkipDim.turn = 0;
+                    screen.renderTransparentBackground(graphics);
+                    if (!graphics.pose().clear()) problems.add("the dim after mod " + now + " left a position behind");
+                } catch (RuntimeException e) {
+                    problems.add("drawing after mod " + now + " skipped the dim threw " + e);
+                } finally {
+                    SkipDim.turn = 0;
+                }
+            });
+            closeAndClear(context, world);
+        }
+        check(problems.isEmpty(), String.join("; ", problems));
+    }
 
     /** Puts one oak log in the 2x2 grid, so the result slot offers 4 planks. */
     private static void logInGrid(ClientGameTestContext context) {
